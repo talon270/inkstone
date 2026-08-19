@@ -1,0 +1,2380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#000000" />
+<meta name="description" content="Inkstone — a spaced-repetition Mandarin learning OS. Hanzi, pinyin, tones, listening practice & progress tracking, all offline in your browser." />
+<title>INKSTONE · Mandarin Learning OS</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23c1272d'/%3E%3Ctext x='12' y='17' font-size='14' text-anchor='middle' fill='%23f5e6c8' font-family='serif'%3E%E5%AD%97%3C/text%3E%3C/svg%3E" />
+
+<!-- No CDN fonts: display/mono type falls back to system-ui/ui-monospace, hanzi to the
+     OS's own CJK font (Songti SC / PingFang SC / Noto CJK) — see --font-* in the design
+     tokens below. Keeps the app working from file:// with no network at all. -->
+
+<!-- Chart.js (Progress graphs), vendored locally — see chart.umd.min.js next to this file -->
+<script src="chart.umd.min.js"></script>
+
+<style>
+/* ============================================================================
+   INKSTONE — MANDARIN LEARNING OS
+   PART 1 · FOUNDATION (design system, router, storage, bootstrap)
+   ========================================================================== */
+
+/* ---- 1. DESIGN TOKENS ---- */
+:root {
+  --ink-1000:#000; --ink-900:#000; --ink-850:#070605; --ink-800:#0c0b0a;
+  --ink-750:#100e0c; --ink-700:#181513; --ink-650:#211c18; --ink-600:#3a322b;
+  --line:rgba(245,230,200,.07); --line-2:rgba(245,230,200,.13);
+
+  --text-100:#f5e6c8; --text-200:#e0cfa6; --text-300:#c2a87c;
+  --text-400:#9a7f54; --text-500:#6b5a44;
+
+  --primary:#c1272d;       /* cinnabar / vermilion seal-red */
+  --primary-rgb:193,39,45;
+  --primary-600:#d83a40; --primary-700:#8f1b20;
+  --primary-ink:#f5e6c8;
+  --primary-soft:rgba(193,39,45,.14);
+  --primary-glow:rgba(193,39,45,.45);
+
+  --secondary:#c8a45a;      /* antique gold */
+  --secondary-rgb:200,164,90;
+  --secondary-soft:rgba(200,164,90,.13);
+
+  --success:#7fa650; --success-soft:rgba(127,166,80,.15);
+  --warn:#c8901f;    --warn-soft:rgba(200,144,31,.16);
+  --danger:#c1272d;  --danger-soft:rgba(193,39,45,.14);
+  --info:#8a8a8a;    --info-soft:rgba(138,138,138,.14);
+
+  --stage1:#c8a45a; --stage1-soft:rgba(200,164,90,.16);
+  --stage2:#c1272d; --stage2-soft:rgba(193,39,45,.16);
+  --stage3:#7fa650; --stage3-soft:rgba(127,166,80,.16);
+
+  /* Tone colours — consistent across themes (legible on dark) */
+  --t1:#ef5350;  /* 1st: high flat */
+  --t2:#f0a020;  /* 2nd: rising */
+  --t3:#3fb56b;  /* 3rd: dipping */
+  --t4:#4a8ff0;  /* 4th: falling */
+  --t0:#9a9a9a;  /* neutral */
+
+  --font-display:"Anton","Arial Narrow",sans-serif;
+  --font-body:"Sora",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,monospace;
+  --font-han:"Noto Serif SC","Songti SC",serif;
+  --font-han-sans:"Noto Sans SC","PingFang SC",sans-serif;
+
+  --fs-2xs:.6875rem; --fs-xs:.75rem; --fs-sm:.875rem; --fs-md:1rem;
+  --fs-lg:1.125rem; --fs-xl:1.375rem; --fs-2xl:1.75rem; --fs-3xl:2.5rem; --fs-4xl:3.5rem;
+
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px;
+  --sp-8:32px; --sp-10:40px; --sp-12:48px; --sp-16:64px; --sp-20:80px;
+
+  --r-xs:6px; --r-sm:10px; --r-md:14px; --r-lg:20px; --r-xl:28px; --r-pill:999px;
+
+  --shadow-sm:0 1px 2px rgba(0,0,0,.4);
+  --shadow-md:0 8px 24px -8px rgba(0,0,0,.6);
+  --shadow-lg:0 24px 60px -18px rgba(0,0,0,.75);
+  --glow:0 0 0 1px rgba(193,39,45,.4),0 12px 40px -12px var(--primary-glow);
+
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --maxw:1180px; --nav-h:64px;
+}
+
+/* ---- Themes (data-theme on <html>) ---- */
+:root[data-theme="jade"]{
+  --primary:#1e9e6a; --primary-rgb:30,158,106; --primary-600:#28b87c; --primary-700:#157a51;
+  --primary-ink:#04130d; --primary-soft:rgba(var(--primary-rgb),.14); --primary-glow:rgba(var(--primary-rgb),.45);
+  --secondary:#c8a45a; --secondary-rgb:200,164,90; --secondary-soft:rgba(var(--secondary-rgb),.13);
+  /* success/danger intentionally NOT redefined here — they stay the theme-independent
+     green/red from :root so "correct" and "wrong" never collapse into the same hue
+     as this theme's own primary accent (see :root[data-theme="azure"|"imperial"] too). */
+  --stage1:#c8a45a; --stage2:#1e9e6a; --stage3:#4a8ff0;
+  --stage1-soft:rgba(200,164,90,.16); --stage2-soft:rgba(var(--primary-rgb),.16); --stage3-soft:rgba(74,143,240,.16);
+  --glow:0 0 0 1px rgba(var(--primary-rgb),.4),0 12px 40px -12px var(--primary-glow);
+}
+:root[data-theme="azure"]{
+  --primary:#2f7de0; --primary-rgb:47,125,224; --primary-600:#4f95ee; --primary-700:#235fac;
+  --primary-ink:#02101f; --primary-soft:rgba(var(--primary-rgb),.14); --primary-glow:rgba(var(--primary-rgb),.45);
+  --secondary:#c8a45a; --secondary-rgb:200,164,90; --secondary-soft:rgba(var(--secondary-rgb),.13);
+  --stage1:#c8a45a; --stage2:#2f7de0; --stage3:#7fa650;
+  --stage1-soft:rgba(200,164,90,.16); --stage2-soft:rgba(var(--primary-rgb),.16); --stage3-soft:rgba(127,166,80,.16);
+  --glow:0 0 0 1px rgba(var(--primary-rgb),.4),0 12px 40px -12px var(--primary-glow);
+}
+:root[data-theme="imperial"]{
+  --primary:#c89b25; --primary-rgb:200,155,37; --primary-600:#e0b231; --primary-700:#9a751b;
+  --primary-ink:#1a1304; --primary-soft:rgba(var(--primary-rgb),.14); --primary-glow:rgba(var(--primary-rgb),.45);
+  --secondary:#c1272d; --secondary-rgb:193,39,45; --secondary-soft:rgba(var(--secondary-rgb),.13);
+  --stage1:#c89b25; --stage2:#c1272d; --stage3:#7fa650;
+  --stage1-soft:rgba(var(--primary-rgb),.16); --stage2-soft:rgba(193,39,45,.16); --stage3-soft:rgba(127,166,80,.16);
+  --glow:0 0 0 1px rgba(var(--primary-rgb),.4),0 12px 40px -12px var(--primary-glow);
+}
+
+/* ---- 2. RESET & BASE ---- */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:var(--font-body); background:var(--ink-900); color:var(--text-200);
+  font-size:var(--fs-md); line-height:1.6; min-height:100dvh;
+  -webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(900px 500px at 85% -8%,rgba(var(--primary-rgb),.10),transparent 60%),
+    radial-gradient(700px 500px at 0% 100%,rgba(var(--secondary-rgb),.06),transparent 55%);
+  background-attachment:fixed;
+}
+img,svg{display:block;max-width:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+.ic{width:18px;height:18px;flex:0 0 auto}
+.container{max-width:var(--maxw);margin-inline:auto;padding-inline:var(--sp-5)}
+
+/* ---- 3. TYPOGRAPHY ---- */
+.display{font-family:var(--font-display);font-weight:400;letter-spacing:.02em;color:var(--text-100);line-height:1.02;text-transform:uppercase}
+.h1{font-size:var(--fs-4xl)} .h2{font-size:var(--fs-3xl)} .h3{font-size:var(--fs-2xl)} .h4{font-size:var(--fs-xl)}
+@media(max-width:600px){.h1{font-size:var(--fs-3xl)}.h2{font-size:var(--fs-2xl)}}
+.eyebrow{font-family:var(--font-mono);font-size:var(--fs-2xs);letter-spacing:.24em;text-transform:uppercase;color:var(--primary);font-weight:600}
+.muted{color:var(--text-300)} .faint{color:var(--text-400)}
+.mono{font-family:var(--font-mono)}
+.text-xs{font-size:var(--fs-xs)} .text-sm{font-size:var(--fs-sm)} .text-lg{font-size:var(--fs-lg)}
+.han{font-family:var(--font-han)}
+.center{text-align:center}
+
+/* ---- 4. LAYOUT ---- */
+.row{display:flex;align-items:center;gap:var(--sp-3)}
+.row.between{justify-content:space-between}
+.row.wrap{flex-wrap:wrap}
+.col{display:flex;flex-direction:column}
+.stack>*+*{margin-top:var(--sp-4)}
+.grid{display:grid;gap:var(--sp-4)}
+.grid-2{grid-template-columns:repeat(2,1fr)} .grid-3{grid-template-columns:repeat(3,1fr)} .grid-4{grid-template-columns:repeat(4,1fr)}
+.grid-auto{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.hide{display:none!important}
+@media(max-width:760px){.grid-3,.grid-4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:460px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}}
+
+/* ---- 5. NAVBAR + ROUTING ---- */
+.appbar{position:sticky;top:0;z-index:60;height:var(--nav-h);display:flex;align-items:center;gap:var(--sp-4);
+  padding-inline:var(--sp-4);background:color-mix(in srgb,var(--ink-850) 86%,transparent);
+  backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:var(--sp-3);flex:0 0 auto}
+.brand__mark{width:36px;height:36px;border-radius:var(--r-sm);display:grid;place-items:center;flex:0 0 auto;
+  background:linear-gradient(140deg,var(--primary),var(--primary-700));box-shadow:var(--glow);
+  font-family:var(--font-han);font-weight:700;font-size:20px;color:var(--primary-ink)}
+.brand__name{font-family:var(--font-display);font-size:var(--fs-lg);letter-spacing:.05em;color:var(--text-100);line-height:1}
+.brand__tag{font-family:var(--font-mono);font-size:var(--fs-2xs);letter-spacing:.2em;color:var(--text-400);text-transform:uppercase}
+.nav{flex:1 1 auto;display:flex;gap:var(--sp-1);align-items:center;overflow-x:auto;scrollbar-width:none;justify-content:flex-end}
+.nav::-webkit-scrollbar{display:none}
+.nav__btn{flex:0 0 auto;cursor:pointer;border:1px solid transparent;background:transparent;color:var(--text-300);
+  padding:var(--sp-2) var(--sp-4);border-radius:var(--r-pill);font-size:var(--fs-sm);font-weight:600;letter-spacing:.02em;
+  display:inline-flex;align-items:center;gap:var(--sp-2);white-space:nowrap;
+  transition:color .2s var(--ease),background .2s var(--ease),border-color .2s var(--ease)}
+.nav__btn .ic{width:17px;height:17px}
+.nav__btn:hover{color:var(--text-100);background:var(--ink-700)}
+.nav__btn.is-active{color:var(--primary);background:var(--primary-soft);border-color:rgba(var(--primary-rgb),.3)}
+.appbar__io{display:flex;gap:var(--sp-2);flex:0 0 auto}
+main{padding-block:var(--sp-8) var(--sp-20);min-height:60vh}
+.view{animation:viewIn .42s var(--ease) both}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.page-head{margin-bottom:var(--sp-6)} .page-head .h2{margin-top:var(--sp-1)}
+
+/* ---- 6. CARDS ---- */
+.card{position:relative;background:linear-gradient(180deg,var(--ink-750),var(--ink-800));border:1px solid var(--line);
+  border-radius:var(--r-md);padding:var(--sp-5);box-shadow:var(--shadow-sm)}
+.card--pad-lg{padding:var(--sp-6)} .card--flush{padding:0;overflow:hidden}
+.card--accent{border-color:rgba(var(--primary-rgb),.28);box-shadow:var(--glow)}
+.card--glass{background:rgba(245,230,200,.03)}
+.card--notch::before{content:"";position:absolute;top:0;left:var(--sp-5);width:28px;height:3px;background:var(--primary);border-radius:0 0 3px 3px}
+.card__head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-bottom:var(--sp-4)}
+.card__title{font-size:var(--fs-md);font-weight:700;color:var(--text-100);letter-spacing:.01em}
+.stat{padding:var(--sp-4) var(--sp-5)}
+.stat__label{font-family:var(--font-mono);font-size:var(--fs-2xs);letter-spacing:.18em;text-transform:uppercase;color:var(--text-400)}
+.stat__value{font-family:var(--font-display);font-size:var(--fs-3xl);color:var(--text-100);line-height:1;margin-top:var(--sp-2)}
+.stat__value small{font-family:var(--font-body);font-size:var(--fs-sm);font-weight:600;color:var(--text-300);margin-left:4px}
+.stat__sub{font-size:var(--fs-xs);color:var(--text-300);margin-top:var(--sp-2)}
+
+/* ---- 7. BUTTONS ---- */
+.btn{--bg:var(--ink-700);--bd:var(--line-2);--fg:var(--text-100);cursor:pointer;user-select:none;
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);
+  padding:var(--sp-3) var(--sp-5);border-radius:var(--r-sm);background:var(--bg);border:1px solid var(--bd);color:var(--fg);
+  font-weight:600;font-size:var(--fs-sm);letter-spacing:.01em;
+  transition:transform .12s var(--ease),background .18s var(--ease),border-color .18s var(--ease),box-shadow .18s var(--ease),opacity .18s}
+.btn:hover{background:var(--ink-650)} .btn:active{transform:translateY(1px) scale(.99)} .btn .ic{width:16px;height:16px}
+.btn--primary{--bg:linear-gradient(135deg,var(--primary),var(--primary-700));--bd:transparent;--fg:var(--primary-ink);font-weight:700;box-shadow:0 8px 24px -10px var(--primary-glow)}
+.btn--primary:hover{--bg:linear-gradient(135deg,var(--primary-600),var(--primary));box-shadow:var(--glow)}
+.btn--secondary{--bg:var(--secondary-soft);--bd:rgba(var(--secondary-rgb),.34);--fg:var(--secondary)}
+.btn--secondary:hover{--bg:rgba(var(--secondary-rgb),.2)}
+.btn--ghost{--bg:transparent;--bd:var(--line-2);--fg:var(--text-200)} .btn--ghost:hover{--bg:var(--ink-700)}
+.btn--danger{--bg:var(--danger-soft);--bd:rgba(var(--primary-rgb),.34);--fg:var(--danger)} .btn--danger:hover{--bg:rgba(var(--primary-rgb),.22)}
+.btn--sm{padding:var(--sp-2) var(--sp-3);font-size:var(--fs-xs);border-radius:var(--r-xs)}
+.btn--lg{padding:var(--sp-4) var(--sp-6);font-size:var(--fs-md);border-radius:var(--r-md)}
+.btn--block{width:100%} .btn--icon{padding:var(--sp-2);width:38px;height:38px;border-radius:var(--r-sm)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* ---- 8. BADGES ---- */
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:var(--r-pill);
+  font-family:var(--font-mono);font-size:var(--fs-2xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  background:var(--ink-700);color:var(--text-300);border:1px solid var(--line-2)}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge--primary{background:var(--primary-soft);color:var(--primary);border-color:rgba(var(--primary-rgb),.3)}
+.badge--stage1{background:var(--stage1-soft);color:var(--stage1);border-color:color-mix(in srgb,var(--stage1) 35%,transparent)}
+.badge--stage2{background:var(--stage2-soft);color:var(--stage2);border-color:color-mix(in srgb,var(--stage2) 35%,transparent)}
+.badge--stage3{background:var(--stage3-soft);color:var(--stage3);border-color:color-mix(in srgb,var(--stage3) 35%,transparent)}
+.badge--success{background:var(--success-soft);color:var(--success)} .badge--warn{background:var(--warn-soft);color:var(--warn)}
+
+/* ---- 9. PROGRESS BARS ---- */
+.progress{height:10px;background:var(--ink-700);border-radius:var(--r-pill);overflow:hidden;border:1px solid var(--line)}
+.progress__bar{height:100%;background:linear-gradient(90deg,var(--primary-700),var(--primary));border-radius:var(--r-pill);transition:width .5s var(--ease)}
+.progress--stage1 .progress__bar{background:linear-gradient(90deg,color-mix(in srgb,var(--stage1) 60%,#000),var(--stage1))}
+.progress--success .progress__bar{background:linear-gradient(90deg,color-mix(in srgb,var(--success) 60%,#000),var(--success))}
+
+/* ---- 10. SEGMENTED CONTROL ---- */
+.seg{display:inline-flex;gap:4px;padding:4px;background:var(--ink-800);border:1px solid var(--line);border-radius:var(--r-pill)}
+.seg__btn{cursor:pointer;border:0;background:transparent;color:var(--text-300);padding:var(--sp-2) var(--sp-4);
+  border-radius:var(--r-pill);font-size:var(--fs-sm);font-weight:600;transition:all .15s var(--ease)}
+.seg__btn:hover{color:var(--text-100)}
+.seg__btn.is-active{background:var(--primary);color:var(--primary-ink)}
+
+/* ---- 11. FIELDS ---- */
+.field{display:flex;flex-direction:column;gap:var(--sp-2)}
+.field__label{font-family:var(--font-mono);font-size:var(--fs-2xs);letter-spacing:.14em;text-transform:uppercase;color:var(--text-400);font-weight:600}
+.input,.textarea,.select{width:100%;background:var(--ink-850);border:1px solid var(--line-2);border-radius:var(--r-sm);
+  padding:var(--sp-3) var(--sp-4);color:var(--text-100);font-size:var(--fs-md);transition:border-color .15s var(--ease)}
+.input:focus,.textarea:focus,.select:focus{outline:none;border-color:var(--primary)}
+.textarea{resize:vertical;min-height:72px}
+
+/* ---- 12. MODALS ---- */
+.modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:var(--sp-4)}
+.modal.is-open{display:flex}
+.modal__backdrop{position:absolute;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px)}
+.modal__dialog{position:relative;width:100%;max-width:560px;max-height:90dvh;overflow-y:auto;
+  background:linear-gradient(180deg,var(--ink-750),var(--ink-850));border:1px solid var(--line-2);
+  border-radius:var(--r-lg);padding:var(--sp-6);box-shadow:var(--shadow-lg);animation:modalIn .3s var(--ease)}
+@keyframes modalIn{from{opacity:0;transform:translateY(20px) scale(.98)}to{opacity:1;transform:none}}
+.modal__head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-3);margin-bottom:var(--sp-4)}
+.modal__close{cursor:pointer;border:1px solid var(--line-2);background:var(--ink-700);color:var(--text-200);
+  width:36px;height:36px;border-radius:var(--r-sm);display:grid;place-items:center;flex:0 0 auto}
+.modal__close:hover{background:var(--ink-650);color:var(--text-100)}
+.modal__foot{display:flex;gap:var(--sp-3);justify-content:flex-end;margin-top:var(--sp-6);flex-wrap:wrap}
+
+/* ---- 13. TOASTS ---- */
+#toast-host{position:fixed;bottom:var(--sp-6);left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:var(--sp-2);align-items:center;pointer-events:none}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:var(--sp-3);background:var(--ink-700);border:1px solid var(--line-2);
+  border-left:3px solid var(--info);border-radius:var(--r-sm);padding:var(--sp-3) var(--sp-5);box-shadow:var(--shadow-md);
+  font-size:var(--fs-sm);color:var(--text-100);max-width:90vw;cursor:pointer;animation:toastIn .35s var(--ease)}
+.toast--success{border-left-color:var(--success)} .toast--warn{border-left-color:var(--warn)}
+.toast--danger{border-left-color:var(--danger)} .toast--info{border-left-color:var(--secondary)}
+.toast.out{animation:toastOut .3s var(--ease) forwards}
+@keyframes toastIn{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+@keyframes toastOut{to{transform:translateY(16px);opacity:0}}
+
+/* ---- 14. ONBOARDING ---- */
+#onboarding{position:fixed;inset:0;z-index:90;display:none;
+  background:radial-gradient(1000px 600px at 50% -10%,rgba(var(--primary-rgb),.14),transparent 60%),var(--ink-900);overflow-y:auto}
+#onboarding.is-open{display:block}
+.onb-wrap{min-height:100dvh;display:grid;place-items:center;padding:var(--sp-6)}
+.onb-card{width:100%;max-width:560px}
+
+/* ---- 15. PLACEHOLDER ---- */
+.placeholder{border:1px dashed var(--line-2);border-radius:var(--r-md);padding:var(--sp-12) var(--sp-6);text-align:center;color:var(--text-400);background:rgba(245,230,200,.012)}
+.placeholder__ic{width:40px;height:40px;margin:0 auto var(--sp-4);color:var(--text-500)}
+.placeholder h4{color:var(--text-200);font-size:var(--fs-lg);margin-bottom:var(--sp-2)}
+.placeholder--error{border-color:rgba(var(--primary-rgb),.4);background:rgba(var(--primary-rgb),.04)}
+
+/* ---- 16. UTILITIES ---- */
+.divider{height:1px;background:var(--line);margin-block:var(--sp-5);border:0}
+.set-sec{border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-4) var(--sp-5);background:var(--ink-850)}
+.set-sec__label{font-family:var(--font-mono);font-size:var(--fs-2xs);letter-spacing:.18em;text-transform:uppercase;color:var(--primary);margin-bottom:var(--sp-3);font-weight:700}
+.set-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3)}
+@media(max-width:520px){.set-grid{grid-template-columns:1fr}}
+.icon-pill{width:40px;height:40px;border-radius:var(--r-sm);display:grid;place-items:center;background:var(--primary-soft);color:var(--primary);flex:0 0 auto}
+.icon-pill--gold{background:var(--secondary-soft);color:var(--secondary)}
+.mt-2{margin-top:var(--sp-2)} .mt-4{margin-top:var(--sp-4)} .mt-6{margin-top:var(--sp-6)}
+.mb-2{margin-bottom:var(--sp-2)} .mb-4{margin-bottom:var(--sp-4)}
+.theme-swatch{width:100%;cursor:pointer;border:1px solid var(--line-2);border-radius:var(--r-sm);padding:var(--sp-3);background:var(--ink-800);display:flex;align-items:center;gap:var(--sp-3);transition:border-color .15s}
+.theme-swatch.is-active{border-color:var(--primary)}
+.theme-swatch__dot{width:22px;height:22px;border-radius:50%;flex:0 0 auto;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}
+@media(max-width:600px){.appbar{gap:var(--sp-2);padding-inline:var(--sp-3)}.brand__tag{display:none}.appbar__io .btn span{display:none}}
+
+/* ============================================================================
+   PART 1B · MANDARIN-SPECIFIC COMPONENTS
+   ========================================================================== */
+/* tone colouring */
+.t1{color:var(--t1)} .t2{color:var(--t2)} .t3{color:var(--t3)} .t4{color:var(--t4)} .t0{color:var(--t0)}
+.tone-key{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.tone-key span{font-family:var(--font-mono);font-size:var(--fs-2xs);padding:3px 8px;border-radius:var(--r-pill);border:1px solid var(--line-2)}
+
+/* flashcard */
+.flash{perspective:1600px}
+.flash__card{position:relative;border-radius:var(--r-lg);min-height:360px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,var(--ink-750),var(--ink-850));border:1px solid var(--line-2);padding:var(--sp-8) var(--sp-5);text-align:center;box-shadow:var(--shadow-md);overflow:hidden}
+.flash__card::after{content:"";position:absolute;inset:0;background:radial-gradient(420px 240px at 50% 0%,rgba(var(--primary-rgb),.08),transparent 70%);pointer-events:none}
+.flash__hanzi{font-family:var(--font-han);font-weight:700;font-size:clamp(4rem,18vw,7rem);line-height:1;color:var(--text-100);letter-spacing:.04em}
+.flash__pinyin{font-family:var(--font-mono);font-size:var(--fs-2xl);font-weight:600;margin-top:var(--sp-4);letter-spacing:.02em}
+.flash__en{font-size:var(--fs-xl);color:var(--text-100);font-weight:600;margin-top:var(--sp-3)}
+.flash__pos{font-family:var(--font-mono);font-size:var(--fs-2xs);letter-spacing:.16em;text-transform:uppercase;color:var(--text-400);margin-top:var(--sp-2)}
+.flash__ex{margin-top:var(--sp-5);padding-top:var(--sp-4);border-top:1px solid var(--line);width:100%;max-width:460px}
+.flash__ex .ex-hz{font-family:var(--font-han);font-size:var(--fs-xl);color:var(--text-100)}
+.flash__ex .ex-py{font-family:var(--font-mono);font-size:var(--fs-sm);color:var(--secondary);margin-top:4px}
+.flash__ex .ex-en{font-size:var(--fs-sm);color:var(--text-300);margin-top:2px}
+.flash__note{margin-top:var(--sp-4);font-size:var(--fs-sm);color:var(--text-300);max-width:460px}
+.flash__hint{font-family:var(--font-mono);font-size:var(--fs-2xs);letter-spacing:.16em;text-transform:uppercase;color:var(--text-500);margin-top:var(--sp-5)}
+.tts-btn{display:inline-flex;align-items:center;gap:8px;cursor:pointer;border:1px solid var(--line-2);background:var(--ink-700);color:var(--text-100);
+  padding:var(--sp-2) var(--sp-4);border-radius:var(--r-pill);font-size:var(--fs-sm);font-weight:600;margin-top:var(--sp-5)}
+.tts-btn:hover{background:var(--ink-650)} .tts-btn.is-playing{border-color:var(--primary);color:var(--primary)}
+.grade-row{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-2);margin-top:var(--sp-4)}
+.grade{cursor:pointer;border-radius:var(--r-sm);padding:var(--sp-3) var(--sp-2);text-align:center;border:1px solid var(--line-2);background:var(--ink-700);transition:all .14s var(--ease)}
+.grade:hover{transform:translateY(-2px)}
+.grade b{display:block;font-size:var(--fs-sm);color:var(--text-100)}
+.grade small{font-family:var(--font-mono);font-size:var(--fs-2xs);color:var(--text-400)}
+.grade--again{border-color:rgba(193,39,45,.4)} .grade--again b{color:var(--danger)}
+.grade--hard{border-color:rgba(200,144,31,.4)} .grade--hard b{color:var(--warn)}
+.grade--good{border-color:rgba(127,166,80,.4)} .grade--good b{color:var(--success)}
+.grade--easy{border-color:rgba(74,143,240,.4)} .grade--easy b{color:var(--t4)}
+.study-meter{display:flex;gap:var(--sp-3);justify-content:center;flex-wrap:wrap;margin-bottom:var(--sp-4)}
+.study-meter span{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--text-300)}
+.study-meter b{color:var(--text-100)}
+
+/* deck list */
+.deck{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-4) var(--sp-5);border:1px solid var(--line);border-radius:var(--r-md);background:var(--ink-800);cursor:pointer;transition:border-color .15s,transform .12s}
+.deck:hover{border-color:var(--text-400);transform:translateX(2px)}
+.deck.is-locked{opacity:.5;cursor:not-allowed}
+.deck__icon{width:48px;height:48px;border-radius:var(--r-sm);display:grid;place-items:center;font-family:var(--font-han);font-size:22px;font-weight:700;flex:0 0 auto;background:var(--primary-soft);color:var(--primary)}
+.deck__body{flex:1 1 auto;min-width:0}
+.deck__name{font-weight:700;color:var(--text-100)}
+.deck__sub{font-size:var(--fs-xs);color:var(--text-300);margin-top:2px}
+.deck__prog{flex:0 0 90px;text-align:right}
+.deck__prog .progress{margin-top:6px}
+
+/* word chip / table */
+.wordrow{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--line)}
+.wordrow:last-child{border-bottom:0}
+.wordrow .hz{font-family:var(--font-han);font-size:var(--fs-xl);color:var(--text-100);flex:0 0 56px}
+.wordrow .py{font-family:var(--font-mono);font-size:var(--fs-sm);flex:0 0 120px}
+.wordrow .en{font-size:var(--fs-sm);color:var(--text-200);flex:1 1 auto}
+.wordrow .st{flex:0 0 auto}
+@media(max-width:560px){.wordrow .py{flex-basis:90px}}
+
+/* quiz / listening options */
+.opt{display:block;width:100%;text-align:left;cursor:pointer;border:1px solid var(--line-2);background:var(--ink-700);
+  color:var(--text-100);padding:var(--sp-4) var(--sp-5);border-radius:var(--r-sm);font-size:var(--fs-md);font-weight:500;transition:all .14s var(--ease)}
+.opt:hover{border-color:var(--text-400)}
+.opt.is-correct{border-color:var(--success);background:var(--success-soft);color:var(--success)}
+.opt.is-wrong{border-color:var(--danger);background:var(--danger-soft);color:var(--danger)}
+.opt:disabled{cursor:default}
+.opt .han{font-family:var(--font-han);font-size:var(--fs-lg)}
+
+/* tone trainer big cells */
+.tone-cell{border:1px solid var(--line-2);border-radius:var(--r-md);padding:var(--sp-5);text-align:center;cursor:pointer;background:var(--ink-800);transition:transform .12s,border-color .15s}
+.tone-cell:hover{transform:translateY(-3px)}
+.tone-cell .sy{font-family:var(--font-mono);font-size:var(--fs-3xl);font-weight:700}
+.tone-cell .nm{font-family:var(--font-mono);font-size:var(--fs-2xs);letter-spacing:.14em;text-transform:uppercase;color:var(--text-400);margin-top:var(--sp-2)}
+.tone-cell .ct{font-size:var(--fs-xs);color:var(--text-300);margin-top:4px}
+
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal-cell{aspect-ratio:1;border-radius:5px;background:var(--ink-700);border:1px solid var(--line);display:grid;place-items:center;font-family:var(--font-mono);font-size:9px;color:var(--text-500)}
+.cal-cell.lv1{background:rgba(var(--primary-rgb),.25)} .cal-cell.lv2{background:rgba(var(--primary-rgb),.55)} .cal-cell.lv3{background:var(--primary)}
+.cal-cell.is-today{outline:2px solid var(--secondary);outline-offset:1px}
+
+/* ---- READING · prominent pinyin, ruby (pinyin-over-hanzi), breakdowns ---- */
+.flash__pinyin{font-size:var(--fs-3xl);font-weight:700;letter-spacing:.04em}
+/* ruby = each character with its tone-coloured pinyin stacked above it */
+.ruby{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-4);align-items:flex-end}
+.ruby__cell{display:flex;flex-direction:column;align-items:center;gap:8px}
+.ruby__py{font-family:var(--font-mono);font-weight:700;font-size:var(--fs-2xl);letter-spacing:.01em;line-height:1}
+.ruby__hz{font-family:var(--font-han);font-weight:700;font-size:clamp(3.2rem,15vw,5.5rem);line-height:1;color:var(--text-100)}
+.ruby--sm{gap:var(--sp-2)} .ruby--sm .ruby__py{font-size:var(--fs-sm)} .ruby--sm .ruby__hz{font-size:var(--fs-2xl)}
+.flash__rubywrap{margin-bottom:var(--sp-2)}
+@media(max-width:600px){.ruby__hz{font-size:clamp(2.6rem,17vw,4.2rem)}.ruby__py{font-size:var(--fs-lg)}.ruby{gap:var(--sp-3)}}
+
+.cbreak-card{text-align:left}
+.cbreak-card__head{font-family:var(--font-mono);font-size:var(--fs-2xs);letter-spacing:.16em;text-transform:uppercase;color:var(--secondary);font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:var(--sp-2)}
+.cbreak{display:flex;gap:var(--sp-4);align-items:flex-start;padding:var(--sp-3) 0;border-top:1px solid var(--line)}
+.cbreak:first-of-type{border-top:0}
+.cbreak__hz{font-family:var(--font-han);font-weight:700;font-size:var(--fs-3xl);line-height:1;flex:0 0 auto;width:52px;text-align:center}
+.cbreak__body{flex:1 1 auto;min-width:0}
+.cbreak__top{color:var(--text-100);font-weight:600}
+.cbreak__top b{font-family:var(--font-mono);font-size:var(--fs-md);margin-right:8px}
+.cbreak__hook{font-size:var(--fs-sm);color:var(--text-300);margin-top:3px;line-height:1.5}
+
+.wordrow .py{font-size:var(--fs-md);font-weight:700}
+.wordrow .hz{cursor:pointer}
+
+/* ---- READ view ---- */
+.read-intro{display:flex;gap:var(--sp-4);align-items:flex-start;margin-bottom:var(--sp-5)}
+.char-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:var(--sp-2)}
+.char-tile{cursor:pointer;border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--ink-800);padding:var(--sp-3) var(--sp-2);text-align:center;transition:transform .12s var(--ease),border-color .15s}
+.char-tile:hover{transform:translateY(-3px);border-color:var(--text-400)}
+.char-tile__hz{font-family:var(--font-han);font-weight:700;font-size:var(--fs-3xl);line-height:1}
+.char-tile__py{font-family:var(--font-mono);font-weight:700;font-size:var(--fs-sm);margin-top:7px}
+.char-tile__m{font-size:var(--fs-2xs);color:var(--text-400);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search-input{width:100%;background:var(--ink-850);border:1px solid var(--line-2);border-radius:var(--r-pill);padding:var(--sp-3) var(--sp-5);color:var(--text-100);font-size:var(--fs-md)}
+.search-input:focus{outline:none;border-color:var(--primary)}
+.char-detail__hz{font-family:var(--font-han);font-weight:700;font-size:5.5rem;line-height:1;text-align:center;margin-bottom:var(--sp-2)}
+.char-detail__py{font-family:var(--font-mono);font-weight:700;font-size:var(--fs-2xl);text-align:center}
+.char-words{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}
+@media(max-width:520px){.char-words{grid-template-columns:1fr}}
+.char-word{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--ink-800);cursor:pointer}
+.char-word:hover{border-color:var(--text-400)}
+.char-word .cw-hz{font-family:var(--font-han);font-size:var(--fs-lg);color:var(--text-100)}
+.char-word .cw-en{font-size:var(--fs-xs);color:var(--text-300)}
+</style>
+</head>
+<body>
+
+<!-- ===== STICKY NAVBAR ===== -->
+<header class="appbar" id="appbar" hidden>
+  <div class="brand">
+    <div class="brand__mark han">字</div>
+    <div>
+      <div class="brand__name">INKSTONE</div>
+      <div class="brand__tag">Mandarin OS</div>
+    </div>
+  </div>
+  <nav class="nav" id="nav" aria-label="Primary"></nav>
+  <div class="appbar__io">
+    <button class="btn btn--ghost btn--sm" id="btn-settings" title="Settings & Data">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6 1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09A1.65 1.65 0 0 0 15 4.6a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Settings</span>
+    </button>
+  </div>
+</header>
+
+<!-- ===== MAIN APP ===== -->
+<main id="app" hidden>
+  <div class="container">
+    <section class="view" id="view-dashboard"   data-view="dashboard"></section>
+    <section class="view hide" id="view-study"   data-view="study"></section>
+    <section class="view hide" id="view-decks"   data-view="decks"></section>
+    <section class="view hide" id="view-read"    data-view="read"></section>
+    <section class="view hide" id="view-tones"   data-view="tones"></section>
+    <section class="view hide" id="view-listen"  data-view="listen"></section>
+    <section class="view hide" id="view-progress" data-view="progress"></section>
+    <section class="view hide" id="view-test"    data-view="test"></section>
+  </div>
+</main>
+
+<!-- ===== ONBOARDING ===== -->
+<div id="onboarding" aria-hidden="true"></div>
+
+<!-- ===== SETTINGS MODAL ===== -->
+<div class="modal" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="modal__backdrop" data-close></div>
+  <div class="modal__dialog">
+    <div class="modal__head">
+      <div><div class="eyebrow">System</div><h3 class="display h3" id="settings-title">Settings &amp; Data</h3></div>
+      <button class="modal__close" data-close aria-label="Close"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <p class="muted text-sm mb-4">Tune your daily targets, pick a palette, play with pinyin display, then back up or restore everything. All data lives only in this browser.</p>
+
+    <div class="stack">
+      <div class="set-sec">
+        <div class="set-sec__label">Learner</div>
+        <div class="set-grid">
+          <label class="field"><span class="field__label">Name</span><input class="input" id="set-name" type="text" /></label>
+          <label class="field"><span class="field__label">New cards / day</span><input class="input" id="set-new" type="number" min="3" max="40" step="1" /></label>
+          <label class="field"><span class="field__label">Review cap / day</span><input class="input" id="set-cap" type="number" min="20" max="400" step="10" /></label>
+          <label class="field"><span class="field__label">Speech speed</span>
+            <select class="select" id="set-rate"><option value="0.7">Slow (0.7×)</option><option value="0.85">Relaxed (0.85×)</option><option value="1">Normal (1×)</option></select></label>
+        </div>
+      </div>
+
+      <div class="set-sec">
+        <div class="set-sec__label">Study feel</div>
+        <div class="set-grid">
+          <label class="field"><span class="field__label">Front of card shows</span>
+            <select class="select" id="set-front"><option value="hanzi">Hanzi only (recall)</option><option value="hanzi_pinyin">Hanzi + pinyin</option><option value="en">English (production)</option></select></label>
+          <label class="field"><span class="field__label">Auto-play audio</span>
+            <select class="select" id="set-autoplay"><option value="1">On — speak the card</option><option value="0">Off</option></select></label>
+        </div>
+      </div>
+
+      <div class="set-sec">
+        <div class="set-sec__label">Palette</div>
+        <div class="set-grid" id="set-theme-grid"></div>
+      </div>
+
+      <div class="set-sec">
+        <div class="set-sec__label">Your data</div>
+        <p class="faint text-xs mb-4">Export a JSON backup, restore from one, or wipe everything and start fresh.</p>
+        <div class="row wrap" style="gap:var(--sp-2)">
+          <button class="btn btn--secondary btn--sm" id="btn-export">Export backup</button>
+          <button class="btn btn--ghost btn--sm" id="btn-import">Import backup</button>
+          <input type="file" id="file-import" accept="application/json" hidden />
+          <button class="btn btn--danger btn--sm" id="btn-reset">Reset everything</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal__foot">
+      <button class="btn btn--ghost" data-close>Cancel</button>
+      <button class="btn btn--primary" id="btn-settings-save">Save settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== RESET CONFIRM MODAL ===== -->
+<div class="modal" id="modal-reset" role="dialog" aria-modal="true">
+  <div class="modal__backdrop" data-close></div>
+  <div class="modal__dialog" style="max-width:440px">
+    <div class="modal__head">
+      <div><div class="eyebrow" style="color:var(--danger)">Danger zone</div><h3 class="display h3">Reset everything?</h3></div>
+      <button class="modal__close" data-close aria-label="Close"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <p class="muted text-sm">This wipes all your learned words, review schedule, streak and stats, then restarts onboarding. This can't be undone — export a backup first if you're unsure.</p>
+    <div class="modal__foot">
+      <button class="btn btn--ghost" data-close>Keep my progress</button>
+      <button class="btn btn--danger" id="btn-reset-confirm">Yes, wipe it all</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-host"></div>
+
+<!-- ===== PART 1 · CORE (window.App) ===== -->
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "inkstone.state.v1";
+  var THEME_KEY   = "inkstone.theme";
+  var UI_KEY      = "inkstone.ui";
+  var SCHEMA_VERSION = 1;
+
+  var THEMES = [
+    { id:"default",  label:"Cinnabar", dot:"#c1272d" },
+    { id:"jade",     label:"Jade",     dot:"#1e9e6a" },
+    { id:"azure",    label:"Azure",    dot:"#2f7de0" },
+    { id:"imperial", label:"Imperial", dot:"#c89b25" }
+  ];
+
+  /* Section metadata — single source of truth for the router/nav */
+  var SECTIONS = [
+    { id:"dashboard", label:"Home",     icon:"grid" },
+    { id:"study",     label:"Study",    icon:"cards" },
+    { id:"decks",     label:"Decks",    icon:"list" },
+    { id:"read",      label:"Read",     icon:"book" },
+    { id:"tones",     label:"Tones",    icon:"wave" },
+    { id:"listen",    label:"Listen",   icon:"ear" },
+    { id:"progress",  label:"Progress", icon:"chart" },
+    { id:"test",      label:"Test",     icon:"award" }
+  ];
+  var ICONS = {
+    grid:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/>',
+    cards:'<rect x="3" y="6" width="13" height="14" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v11"/>',
+    list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+    wave:'<path d="M2 12h3l2-7 4 16 3-11 2 5h4"/>',
+    ear:'<path d="M6 8.5a6 6 0 0 1 12 0c0 3-2 4-3.5 5.5S13 17 13 19a3 3 0 0 1-6 0"/><path d="M9 9a3 3 0 0 1 5 2"/>',
+    chart:'<path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/>',
+    award:'<circle cx="12" cy="8" r="6"/><path d="M8.5 13l-1.5 8 5-3 5 3-1.5-8"/>'
+  };
+
+  /* ---- shared lib (dates, html, pinyin, tts) ---- */
+  function pad(n){ return n<10 ? "0"+n : ""+n; }
+  function today(){ var d=new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function iso(){ return new Date().toISOString(); }
+  function dayKey(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function addDays(dateStr, n){ var d=new Date(dateStr+"T00:00:00"); d.setDate(d.getDate()+n); return dayKey(d); }
+  function daysBetween(a,b){ if(!a||!b) return 999; var d1=new Date(a.slice(0,10)+"T00:00:00"), d2=new Date(b.slice(0,10)+"T00:00:00"); return Math.round((d2-d1)/86400000); }
+  function escapeHtml(str){ return String(str).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+
+  /* render a tone-coloured pinyin string from syllable + tone arrays */
+  function pinyinHTML(syllables, tones){
+    if(!Array.isArray(syllables)) return escapeHtml(String(syllables||""));
+    return syllables.map(function(sy,i){
+      var t = (tones && tones[i]!=null) ? tones[i] : 0;
+      return '<span class="t'+t+'">'+escapeHtml(sy)+'</span>';
+    }).join("");
+  }
+  function pinyinPlain(syllables){ return Array.isArray(syllables)? syllables.join("") : String(syllables||""); }
+
+  /* Text-to-speech (zh-CN) with graceful fallback */
+  var TTS = (function(){
+    var supported = ("speechSynthesis" in window);
+    var voice = null;
+    function pickVoice(){
+      if(!supported) return null;
+      var vs = window.speechSynthesis.getVoices() || [];
+      voice = vs.find(function(v){return /zh[-_]?CN/i.test(v.lang);})
+           || vs.find(function(v){return /^zh/i.test(v.lang);})
+           || vs.find(function(v){return /chinese|mandarin/i.test(v.name);}) || null;
+      return voice;
+    }
+    if(supported){ pickVoice(); window.speechSynthesis.onvoiceschanged = pickVoice; }
+    function speak(text, onend){
+      if(!supported){ if(onend) onend(); return false; }
+      try{
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = "zh-CN";
+        if(!voice) pickVoice();
+        if(voice) u.voice = voice;
+        var rate = (App.getState && App.getState().prefs && App.getState().prefs.ttsRate) || 0.85;
+        u.rate = Number(rate)||0.85;
+        if(onend){ u.onend=onend; u.onerror=onend; }
+        window.speechSynthesis.speak(u);
+        return true;
+      }catch(e){ if(onend) onend(); return false; }
+    }
+    return { supported:supported, speak:speak, hasVoice:function(){return !!(voice||pickVoice());} };
+  })();
+
+  /* ---- DEFAULT STATE ---- */
+  function defaultState(){
+    var now = iso();
+    return {
+      version: SCHEMA_VERSION,
+      meta: { createdAt:now, updatedAt:now, onboarded:false },
+      profile: { name:"Friend", goal:"travel", stage:1 },
+      prefs: { newPerDay:8, reviewCap:120, ttsRate:0.85, frontMode:"hanzi", autoplay:1 },
+      srs: { cards:{} },                  // cardId -> {box,due,reps,lapses,lastISO,introISO}
+      studyLog: [],                       // {date,newLearned,reviewed,correct,total}
+      streak: { count:0, best:0, lastISO:null },
+      quizzes: []                         // {dateISO,score,total,stage,passed}
+    };
+  }
+
+  function migrate(s){ if(!s || typeof s!=="object") return defaultState(); if(typeof s.version!=="number") s.version=SCHEMA_VERSION; return s; }
+
+  function deepMerge(base, src){
+    if(Array.isArray(base)||Array.isArray(src)) return src===undefined?base:src;
+    if(isObj(base)&&isObj(src)){ var o={}; Object.keys(base).forEach(function(k){o[k]=base[k];});
+      Object.keys(src).forEach(function(k){o[k]=(k in base)?deepMerge(base[k],src[k]):src[k];}); return o; }
+    return src===undefined?base:src;
+  }
+  function isObj(v){ return v && typeof v==="object" && !Array.isArray(v); }
+
+  function healState(s){
+    if(!s||typeof s!=="object") return 0; var fixed=0, def=defaultState();
+    ["studyLog","quizzes"].forEach(function(k){ if(!Array.isArray(s[k])){s[k]=[];fixed++;} });
+    ["profile","prefs","srs","streak","meta"].forEach(function(k){ if(!s[k]||typeof s[k]!=="object"||Array.isArray(s[k])){s[k]=def[k];fixed++;} });
+    if(!s.srs.cards||typeof s.srs.cards!=="object"){ s.srs.cards={}; fixed++; }
+    if(typeof s.profile.stage!=="number"||s.profile.stage<1) { s.profile.stage=1; fixed++; }
+    return fixed;
+  }
+
+  /* ---- STORAGE LAYER ---- */
+  var STATE = defaultState();
+  function load(){
+    var raw; try{ raw=localStorage.getItem(STORAGE_KEY); }catch(e){ raw=null; }
+    if(!raw){ STATE=defaultState(); return STATE; }
+    try{ STATE=migrate(JSON.parse(raw)); STATE=deepMerge(defaultState(),STATE); healState(STATE); }
+    catch(e){ console.warn("INKSTONE: corrupt save, starting fresh.",e); STATE=defaultState(); }
+    return STATE;
+  }
+  function getState(){ return STATE; }
+  function saveState(){
+    try{ STATE.meta.updatedAt=iso(); localStorage.setItem(STORAGE_KEY,JSON.stringify(STATE)); }
+    catch(e){ console.error("INKSTONE: save failed.",e); toast("Couldn't save — storage may be full or blocked.","danger"); }
+    return STATE;
+  }
+  function updateState(path,value,opts){
+    opts=opts||{}; var keys=String(path).split("."), node=STATE;
+    for(var i=0;i<keys.length-1;i++){ var k=keys[i], nextIdx=/^\d+$/.test(keys[i+1]);
+      if(node[k]==null) node[k]=nextIdx?[]:{}; node=node[k]; }
+    node[keys[keys.length-1]]=value;
+    if(opts.save!==false) saveState();
+    if(opts.render!==false) refresh();
+    return STATE;
+  }
+  function resetState(){ try{localStorage.removeItem(STORAGE_KEY);}catch(e){} STATE=defaultState(); saveState(); }
+  function uiGet(key,fb){ try{var o=JSON.parse(localStorage.getItem(UI_KEY)||"{}");return (key in o)?o[key]:fb;}catch(e){return fb;} }
+  function uiSet(key,val){ try{var o=JSON.parse(localStorage.getItem(UI_KEY)||"{}");o[key]=val;localStorage.setItem(UI_KEY,JSON.stringify(o));}catch(e){} }
+
+  /* ---- THEME ---- */
+  function activeThemeId(){ try{return localStorage.getItem(THEME_KEY)||"default";}catch(e){return "default";} }
+  function applyTheme(id,persist){
+    if(id==="default") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme",id);
+    if(persist){ try{localStorage.setItem(THEME_KEY,id);}catch(e){} }
+  }
+
+  /* ---- VIEW REGISTRY + ROUTER ---- */
+  var VIEWS={}, activeSection="dashboard";
+  function registerView(name,fn){ VIEWS[name]=fn; if(name===activeSection && !document.getElementById("app").hidden) renderInto(name); }
+  function renderInto(name){
+    var el=document.getElementById("view-"+name); if(!el) return;
+    var fn=VIEWS[name];
+    if(typeof fn==="function"){ try{ fn(el,STATE); }catch(e){ console.error("View error ["+name+"]:",e); placeholder(el,name,e); } }
+    else placeholder(el,name,null);
+  }
+  function showSection(name){
+    if(!SECTIONS.some(function(s){return s.id===name;})) name="dashboard";
+    activeSection=name; uiSet("section",name);
+    SECTIONS.forEach(function(s){ var v=document.getElementById("view-"+s.id); if(v) v.classList.toggle("hide",s.id!==name); });
+    var active=document.getElementById("view-"+name);
+    if(active){ active.classList.remove("view"); void active.offsetWidth; active.classList.add("view"); }
+    document.querySelectorAll(".nav__btn").forEach(function(b){ b.classList.toggle("is-active",b.dataset.section===name); });
+    renderInto(name); window.scrollTo({top:0,behavior:"smooth"});
+  }
+  function refresh(){ if(!document.getElementById("app").hidden) renderInto(activeSection); }
+  function placeholder(el,name,err){
+    var meta=SECTIONS.find(function(s){return s.id===name;})||{label:name};
+    if(err){ el.innerHTML='<div class="page-head"><div class="eyebrow" style="color:var(--danger)">Section error</div><h1 class="display h2">'+meta.label+'</h1></div>'+
+      '<div class="placeholder placeholder--error"><h4>This section hit an error</h4><p class="text-sm">Your other data is safe. Try Export, then Repair.</p>'+
+      '<p class="faint text-xs mono mt-2" style="word-break:break-word">'+escapeHtml(String(err&&err.message||err))+'</p>'+
+      '<div class="row" style="gap:var(--sp-2);justify-content:center;margin-top:var(--sp-4)"><button class="btn btn--secondary btn--sm" id="ph-export">Export</button><button class="btn btn--primary btn--sm" id="ph-repair">Repair</button></div></div>';
+      var ex=document.getElementById("ph-export"); if(ex) ex.addEventListener("click",exportData);
+      var rp=document.getElementById("ph-repair"); if(rp) rp.addEventListener("click",function(){var f=healState(STATE);saveState();toast(f>0?("Repaired "+f+" issue(s)."):"No issues found.",f>0?"success":"info");renderInto(name);});
+      return; }
+    el.innerHTML='<div class="page-head"><div class="eyebrow">Section</div><h1 class="display h2">'+meta.label+'</h1></div><div class="placeholder"><h4>'+meta.label+' loading…</h4></div>';
+  }
+
+  /* ---- NAV ---- */
+  function buildNav(){
+    var nav=document.getElementById("nav");
+    nav.innerHTML=SECTIONS.map(function(s){
+      return '<button class="nav__btn" data-section="'+s.id+'" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICONS[s.icon]+'</svg><span>'+s.label+'</span></button>';
+    }).join("");
+    nav.querySelectorAll(".nav__btn").forEach(function(b){ b.addEventListener("click",function(){showSection(b.dataset.section);}); });
+  }
+
+  /* ---- MODALS ---- */
+  function openModal(id){ var m=document.getElementById(id); if(m){m.classList.add("is-open");document.body.style.overflow="hidden";} }
+  function closeModal(id){ var m=id?document.getElementById(id):document.querySelector(".modal.is-open"); if(m)m.classList.remove("is-open"); if(!document.querySelector(".modal.is-open"))document.body.style.overflow=""; }
+  function wireModals(){
+    document.addEventListener("click",function(e){ var c=e.target.closest("[data-close]"); if(c){var m=c.closest(".modal"); if(m)closeModal(m.id);} });
+    document.addEventListener("keydown",function(e){ if(e.key==="Escape")closeModal(); });
+  }
+  /* ---- TOAST ---- */
+  var TOAST_ICONS={success:'<path d="M20 6 9 17l-5-5"/>',warn:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',danger:'<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/>'};
+  function toast(msg,type,ms){
+    type=type||"info"; var host=document.getElementById("toast-host");
+    var el=document.createElement("div"); el.className="toast toast--"+type;
+    el.innerHTML='<svg class="toast__ic ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(TOAST_ICONS[type]||TOAST_ICONS.info)+'</svg><span>'+msg+'</span>';
+    host.appendChild(el);
+    var t=setTimeout(remove,ms||3200); el.addEventListener("click",remove);
+    function remove(){ clearTimeout(t); el.classList.add("out"); setTimeout(function(){el.remove();},300); }
+  }
+
+  /* ---- EXPORT / IMPORT ---- */
+  function exportData(){
+    try{
+      var blob=new Blob([JSON.stringify(STATE,null,2)],{type:"application/json"});
+      var url=URL.createObjectURL(blob); var a=document.createElement("a");
+      a.href=url; a.download="inkstone-backup-"+today()+".json"; a.click();
+      setTimeout(function(){URL.revokeObjectURL(url);},1000);
+      toast("Backup exported.","success");
+    }catch(e){ toast("Export failed.","danger"); }
+  }
+  function importData(file){
+    var r=new FileReader();
+    r.onload=function(){ try{
+      var data=JSON.parse(r.result); data=migrate(data); data=deepMerge(defaultState(),data); healState(data);
+      STATE=data; saveState(); closeModal("modal-settings");
+      if(!STATE.meta.onboarded){ bootstrap(); } else { showSection("dashboard"); }
+      toast("Backup restored.","success");
+    }catch(e){ toast("That file couldn't be read as an Inkstone backup.","danger"); } };
+    r.readAsText(file);
+  }
+
+  /* ---- SETTINGS ---- */
+  function buildThemeGrid(){
+    var grid=document.getElementById("set-theme-grid"); var cur=activeThemeId();
+    grid.innerHTML=THEMES.map(function(t){
+      return '<button type="button" class="theme-swatch'+(t.id===cur?' is-active':'')+'" data-settheme="'+t.id+'"><span class="theme-swatch__dot" style="background:'+t.dot+'"></span><span style="font-weight:600">'+t.label+'</span></button>';
+    }).join("");
+    grid.querySelectorAll("[data-settheme]").forEach(function(b){
+      b.addEventListener("click",function(){
+        grid.querySelectorAll("[data-settheme]").forEach(function(x){x.classList.toggle("is-active",x===b);});
+        applyTheme(b.dataset.settheme,false);
+      });
+    });
+  }
+  function populateSettings(){
+    var s=STATE;
+    document.getElementById("set-name").value=s.profile.name||"";
+    document.getElementById("set-new").value=s.prefs.newPerDay;
+    document.getElementById("set-cap").value=s.prefs.reviewCap;
+    document.getElementById("set-rate").value=String(s.prefs.ttsRate);
+    document.getElementById("set-front").value=s.prefs.frontMode;
+    document.getElementById("set-autoplay").value=String(s.prefs.autoplay);
+    buildThemeGrid();
+  }
+  function saveSettings(){
+    var s=STATE;
+    s.profile.name=(document.getElementById("set-name").value||"Friend").trim().slice(0,40);
+    var nw=parseInt(document.getElementById("set-new").value,10); if(nw>=3&&nw<=40)s.prefs.newPerDay=nw;
+    var cap=parseInt(document.getElementById("set-cap").value,10); if(cap>=20&&cap<=400)s.prefs.reviewCap=cap;
+    s.prefs.ttsRate=Number(document.getElementById("set-rate").value)||0.85;
+    s.prefs.frontMode=document.getElementById("set-front").value;
+    s.prefs.autoplay=Number(document.getElementById("set-autoplay").value)?1:0;
+    var sel=document.querySelector("#set-theme-grid [data-settheme].is-active");
+    applyTheme(sel?sel.dataset.settheme:"default",true);
+    saveState(); closeModal("modal-settings"); refresh(); toast("Settings saved.","success");
+  }
+  function wireSettings(){
+    document.getElementById("btn-settings").addEventListener("click",function(){populateSettings();openModal("modal-settings");});
+    document.getElementById("btn-settings-save").addEventListener("click",saveSettings);
+    document.getElementById("btn-export").addEventListener("click",exportData);
+    document.getElementById("btn-import").addEventListener("click",function(){document.getElementById("file-import").click();});
+    document.getElementById("file-import").addEventListener("change",function(e){ if(e.target.files&&e.target.files[0])importData(e.target.files[0]); e.target.value=""; });
+    document.getElementById("btn-reset").addEventListener("click",function(){closeModal("modal-settings");openModal("modal-reset");});
+    document.getElementById("btn-reset-confirm").addEventListener("click",function(){resetState();closeModal("modal-reset");applyTheme(activeThemeId(),false);bootstrap();toast("Reset complete. Let's set you up again.","info");});
+  }
+
+  /* ---- ONBOARDING (default stub; Part 2 overrides) ---- */
+  function renderOnboarding(){
+    var host=document.getElementById("onboarding");
+    host.innerHTML='<div class="onb-wrap"><div class="card card--accent card--pad-lg onb-card stack"><div><div class="eyebrow">First launch</div><h1 class="display h1">INKSTONE</h1></div><p class="muted">Your spaced-repetition Mandarin tutor.</p><button class="btn btn--primary btn--lg btn--block" id="onb-begin">Enter →</button></div></div>';
+    document.getElementById("onb-begin").addEventListener("click",function(){completeOnboarding();});
+  }
+  function completeOnboarding(patch){
+    if(patch&&typeof patch==="object") STATE=deepMerge(STATE,patch);
+    STATE.meta.onboarded=true; saveState();
+    var onb=document.getElementById("onboarding"); onb.classList.remove("is-open"); onb.setAttribute("aria-hidden","true");
+    enterApp(); showSection("dashboard");
+    toast("欢迎! You're in. Let's learn some Mandarin.","success");
+  }
+
+  /* ---- BOOTSTRAP ---- */
+  function enterApp(){ document.getElementById("appbar").hidden=false; document.getElementById("app").hidden=false; }
+  function bootstrap(){
+    load(); buildNav();
+    if(!STATE.meta.onboarded){
+      document.getElementById("appbar").hidden=true; document.getElementById("app").hidden=true;
+      var onb=document.getElementById("onboarding"); onb.classList.add("is-open"); onb.setAttribute("aria-hidden","false");
+      App.renderOnboarding(); return;
+    }
+    enterApp(); showSection(uiGet("section","dashboard"));
+  }
+
+  /* ---- PUBLIC NAMESPACE ---- */
+  var App = window.App = {
+    STORAGE_KEY:STORAGE_KEY, SCHEMA_VERSION:SCHEMA_VERSION, SECTIONS:SECTIONS, ICONS:ICONS, THEMES:THEMES,
+    get STATE(){return STATE;}, getState:getState, saveState:saveState, updateState:updateState, resetState:resetState,
+    defaultState:defaultState, migrate:migrate, deepMerge:deepMerge,
+    showSection:showSection, registerView:registerView, refresh:refresh,
+    openModal:openModal, closeModal:closeModal, toast:toast,
+    renderOnboarding:renderOnboarding, completeOnboarding:completeOnboarding,
+    applyTheme:applyTheme, activeThemeId:activeThemeId,
+    TTS:TTS,
+    lib:{ today:today, iso:iso, addDays:addDays, daysBetween:daysBetween, dayKey:dayKey,
+          escapeHtml:escapeHtml, pinyinHTML:pinyinHTML, pinyinPlain:pinyinPlain, pad:pad }
+  };
+
+  document.addEventListener("DOMContentLoaded",function(){
+    applyTheme(activeThemeId(),false);
+    wireModals(); wireSettings();
+    bootstrap();
+  });
+})();
+</script>
+
+<!-- ===== PART 2 · CONTENT DATABASE (window.CONTENT) ===== -->
+<script>
+(function(){
+  "use strict";
+
+  /* Decks: id, label, hz (Chinese name), icon (representative hanzi), desc, stage */
+  var DECKS = [
+    { id:"greet", label:"Greetings & Courtesy", hz:"问候", icon:"好", stage:1, desc:"The first words out of your mouth — hello, thanks, sorry, goodbye." },
+    { id:"core",  label:"Sentence Essentials",  hz:"基础", icon:"是", stage:1, desc:"The glue words (是, 不, 很, 的, 了…) that turn vocabulary into sentences." },
+    { id:"pron",  label:"Pronouns & People",    hz:"人称", icon:"我", stage:1, desc:"I, you, he, she, we — plus friend, teacher, student." },
+    { id:"num",   label:"Numbers",              hz:"数字", icon:"数", stage:1, desc:"Zero through one hundred. The backbone of prices, dates and time." },
+    { id:"fam",   label:"Family",               hz:"家庭", icon:"家", stage:1, desc:"Mom, dad, siblings, kids — and the verbs to have and to love." },
+    { id:"q",     label:"Question Words",        hz:"疑问", icon:"谁", stage:1, desc:"What, who, where, how much — ask anything." },
+    { id:"time",  label:"Time & Days",          hz:"时间", icon:"天", stage:1, desc:"Today, tomorrow, o'clock, week, month, year." },
+    { id:"food",  label:"Food & Drink",         hz:"饮食", icon:"吃", stage:2, desc:"Eat, drink, rice, tea, noodles, fruit, coffee." },
+    { id:"verb",  label:"Everyday Verbs",        hz:"动词", icon:"做", stage:2, desc:"Go, come, look, listen, speak, study, want, like." },
+    { id:"place", label:"Places & Directions",  hz:"地点", icon:"在", stage:2, desc:"China, school, shop, hospital — and here, there, in, on." },
+    { id:"adj",   label:"Adjectives & Feelings",hz:"形容", icon:"大", stage:2, desc:"Big, small, hot, cold, tasty, pretty, happy, tired." },
+    { id:"phrase",label:"Survival Phrases",     hz:"短语", icon:"话", stage:3, desc:"Whole sentences you can use the moment you land." }
+  ];
+
+  /* RAW rows: [deck, idSuffix, hz, pinyin(space-sep), tones(csv), en, pos, exHz, exPy, exEn, note] */
+  var RAW = [
+    /* ---- GREETINGS ---- */
+    ["greet","nihao","你好","nǐ hǎo","3,3","hello","interj","你好，老师！","Nǐ hǎo, lǎoshī!","Hello, teacher!"],
+    ["greet","ninhao","您好","nín hǎo","2,3","hello (polite)","interj","","","","Use 您 with elders, strangers and customers."],
+    ["greet","xiexie","谢谢","xiè xie","4,0","thank you","interj","谢谢你！","Xièxie nǐ!","Thank you!"],
+    ["greet","bukeqi","不客气","bú kè qi","2,4,0","you're welcome","phrase","","","","不 becomes bú (2nd tone) before a 4th-tone syllable."],
+    ["greet","zaijian","再见","zài jiàn","4,4","goodbye","interj","","","","Literally 'again-see'."],
+    ["greet","qing","请","qǐng","3","please / to invite","v","请坐。","Qǐng zuò.","Please sit."],
+    ["greet","duibuqi","对不起","duì bu qǐ","4,0,3","sorry","phrase","","","",""],
+    ["greet","meiguanxi","没关系","méi guān xi","2,1,0","it's okay / no problem","phrase","","","",""],
+    ["greet","zaoshang","早上好","zǎo shang hǎo","3,0,3","good morning","phrase","","","",""],
+    ["greet","wanan","晚安","wǎn ān","3,1","good night","phrase","","","",""],
+    ["greet","huanying","欢迎","huān yíng","1,2","to welcome","v","欢迎你！","Huānyíng nǐ!","Welcome!"],
+    ["greet","qingwen","请问","qǐng wèn","3,4","excuse me (may I ask)","phrase","请问，厕所在哪儿？","Qǐngwèn, cèsuǒ zài nǎr?","Excuse me, where is the toilet?"],
+
+    /* ---- CORE / ESSENTIALS ---- */
+    ["core","shi","是","shì","4","to be (is/am/are)","v","我是学生。","Wǒ shì xuésheng.","I am a student."],
+    ["core","bu","不","bù","4","not / no","adv","我不喝茶。","Wǒ bù hē chá.","I don't drink tea."],
+    ["core","hen","很","hěn","3","very","adv","我很好。","Wǒ hěn hǎo.","I'm very well."],
+    ["core","ye","也","yě","3","also / too","adv","我也是。","Wǒ yě shì.","Me too."],
+    ["core","dou","都","dōu","1","all / both","adv","我们都是中国人。","Wǒmen dōu shì Zhōngguó rén.","We are all Chinese."],
+    ["core","he2","和","hé","2","and / with","conj","我和你。","Wǒ hé nǐ.","You and I."],
+    ["core","de","的","de","0","(possessive / modifier particle)","part","我的书","wǒ de shū","my book"],
+    ["core","le","了","le","0","(completed-action particle)","part","我吃了。","Wǒ chī le.","I've eaten."],
+    ["core","hui","会","huì","4","can / will / know how to","v","我会说中文。","Wǒ huì shuō Zhōngwén.","I can speak Chinese."],
+    ["core","tai","太","tài","4","too (excessively)","adv","太好了！","Tài hǎo le!","Great! / Awesome!"],
+    ["core","ge","个","gè","4","(general measure word)","m","三个人","sān gè rén","three people"],
+    ["core","zhe","这","zhè","4","this","pron","这是茶。","Zhè shì chá.","This is tea."],
+    ["core","na3","那","nà","4","that","pron","那是谁？","Nà shì shéi?","Who is that?"],
+    ["core","jiao","叫","jiào","4","to be called","v","我叫小明。","Wǒ jiào Xiǎomíng.","My name is Xiaoming."],
+
+    /* ---- PRONOUNS ---- */
+    ["pron","wo","我","wǒ","3","I / me","pron"],
+    ["pron","ni","你","nǐ","3","you","pron"],
+    ["pron","nin","您","nín","2","you (polite)","pron"],
+    ["pron","ta_he","他","tā","1","he / him","pron"],
+    ["pron","ta_she","她","tā","1","she / her","pron","","","","Same sound as 他 — only the written form differs."],
+    ["pron","women","我们","wǒ men","3,0","we / us","pron"],
+    ["pron","nimen","你们","nǐ men","3,0","you (plural)","pron"],
+    ["pron","tamen","他们","tā men","1,0","they / them","pron"],
+    ["pron","ren","人","rén","2","person","n","他是好人。","Tā shì hǎo rén.","He is a good person."],
+    ["pron","mingzi","名字","míng zi","2,0","name","n","你叫什么名字？","Nǐ jiào shénme míngzi?","What's your name?"],
+    ["pron","pengyou","朋友","péng you","2,0","friend","n"],
+    ["pron","laoshi","老师","lǎo shī","3,1","teacher","n"],
+    ["pron","xuesheng","学生","xué sheng","2,0","student","n"],
+
+    /* ---- NUMBERS ---- */
+    ["num","yi","一","yī","1","one","num"],
+    ["num","er","二","èr","4","two","num"],
+    ["num","san","三","sān","1","three","num"],
+    ["num","si","四","sì","4","four","num"],
+    ["num","wu","五","wǔ","3","five","num"],
+    ["num","liu","六","liù","4","six","num"],
+    ["num","qi","七","qī","1","seven","num"],
+    ["num","ba","八","bā","1","eight","num"],
+    ["num","jiu","九","jiǔ","3","nine","num"],
+    ["num","shi10","十","shí","2","ten","num","二十","èr shí","twenty (2×10)"],
+    ["num","bai","百","bǎi","3","hundred","num","一百","yì bǎi","one hundred"],
+    ["num","ling","零","líng","2","zero","num","二零八","èr líng bā","two-oh-eight (e.g. room 208)"],
+
+    /* ---- FAMILY ---- */
+    ["fam","jia","家","jiā","1","home / family","n","我家有四个人。","Wǒ jiā yǒu sì gè rén.","There are four people in my family."],
+    ["fam","baba","爸爸","bà ba","4,0","dad","n"],
+    ["fam","mama","妈妈","mā ma","1,0","mom","n"],
+    ["fam","gege","哥哥","gē ge","1,0","older brother","n"],
+    ["fam","jiejie","姐姐","jiě jie","3,0","older sister","n"],
+    ["fam","didi","弟弟","dì di","4,0","younger brother","n"],
+    ["fam","meimei","妹妹","mèi mei","4,0","younger sister","n"],
+    ["fam","erzi","儿子","ér zi","2,0","son","n"],
+    ["fam","nuer","女儿","nǚ ér","3,2","daughter","n"],
+    ["fam","haizi","孩子","hái zi","2,0","child","n"],
+    ["fam","ai","爱","ài","4","to love","v","我爱我的家。","Wǒ ài wǒ de jiā.","I love my family."],
+    ["fam","you","有","yǒu","3","to have / there is","v","我有一个妹妹。","Wǒ yǒu yí gè mèimei.","I have a younger sister."],
+
+    /* ---- QUESTION WORDS ---- */
+    ["q","shenme","什么","shén me","2,0","what","pron","这是什么？","Zhè shì shénme?","What is this?"],
+    ["q","shei","谁","shéi","2","who","pron","他是谁？","Tā shì shéi?","Who is he?"],
+    ["q","na","哪","nǎ","3","which","pron"],
+    ["q","nar","哪儿","nǎr","3","where","pron","你在哪儿？","Nǐ zài nǎr?","Where are you?"],
+    ["q","ji","几","jǐ","3","how many (small number)","pron"],
+    ["q","duoshao","多少","duō shao","1,0","how many / how much","pron","多少钱？","Duōshao qián?","How much money?"],
+    ["q","weishenme","为什么","wèi shén me","4,2,0","why","pron"],
+    ["q","zenme","怎么","zěn me","3,0","how / in what way","pron"],
+    ["q","ma","吗","ma","0","(yes/no question particle)","part","你好吗？","Nǐ hǎo ma?","How are you?"],
+    ["q","ne","呢","ne","0","(and…? follow-up particle)","part","我很好，你呢？","Wǒ hěn hǎo, nǐ ne?","I'm well — and you?"],
+    ["q","jidian","几点","jǐ diǎn","3,3","what time","phrase","现在几点？","Xiànzài jǐ diǎn?","What time is it now?"],
+    ["q","duoda","多大","duō dà","1,4","how old","phrase"],
+
+    /* ---- TIME ---- */
+    ["time","jintian","今天","jīn tiān","1,1","today","n"],
+    ["time","mingtian","明天","míng tiān","2,1","tomorrow","n","明天见！","Míngtiān jiàn!","See you tomorrow!"],
+    ["time","zuotian","昨天","zuó tiān","2,1","yesterday","n"],
+    ["time","xianzai","现在","xiàn zài","4,4","now","n"],
+    ["time","dian","点","diǎn","3","o'clock / dot","m","八点","bā diǎn","eight o'clock"],
+    ["time","fen","分","fēn","1","minute","m"],
+    ["time","xingqi","星期","xīng qī","1,1","week","n","星期一","xīngqī yī","Monday"],
+    ["time","nian","年","nián","2","year","n"],
+    ["time","yue","月","yuè","4","month / moon","n","一月","yī yuè","January"],
+    ["time","ri","日","rì","4","day / sun","n"],
+    ["time","zaoshang2","早上","zǎo shang","3,0","morning","n"],
+    ["time","wanshang","晚上","wǎn shang","3,0","evening","n"],
+
+    /* ---- FOOD ---- */
+    ["food","chi","吃","chī","1","to eat","v","你吃饭了吗？","Nǐ chīfàn le ma?","Have you eaten?"],
+    ["food","he","喝","hē","1","to drink","v"],
+    ["food","fan","饭","fàn","4","rice / meal","n"],
+    ["food","shui","水","shuǐ","3","water","n"],
+    ["food","cha","茶","chá","2","tea","n","我喝茶。","Wǒ hē chá.","I drink tea."],
+    ["food","mifan","米饭","mǐ fàn","3,4","cooked rice","n"],
+    ["food","miantiao","面条","miàn tiáo","4,2","noodles","n"],
+    ["food","cai","菜","cài","4","dish / vegetable","n"],
+    ["food","jidan","鸡蛋","jī dàn","1,4","egg","n"],
+    ["food","shuiguo","水果","shuǐ guǒ","3,3","fruit","n"],
+    ["food","pingguo","苹果","píng guǒ","2,3","apple","n"],
+    ["food","kafei","咖啡","kā fēi","1,1","coffee","n"],
+
+    /* ---- VERBS ---- */
+    ["verb","qu","去","qù","4","to go","v","我去学校。","Wǒ qù xuéxiào.","I go to school."],
+    ["verb","lai","来","lái","2","to come","v"],
+    ["verb","kan","看","kàn","4","to look / watch / read","v","我看书。","Wǒ kàn shū.","I read a book."],
+    ["verb","ting","听","tīng","1","to listen","v"],
+    ["verb","shuo","说","shuō","1","to speak / say","v","我会说中文。","Wǒ huì shuō Zhōngwén.","I can speak Chinese."],
+    ["verb","du","读","dú","2","to read aloud","v"],
+    ["verb","xie","写","xiě","3","to write","v"],
+    ["verb","xuexi","学习","xué xí","2,2","to study","v"],
+    ["verb","gongzuo","工作","gōng zuò","1,4","to work / job","v"],
+    ["verb","zuo","做","zuò","4","to do / make","v"],
+    ["verb","xiang","想","xiǎng","3","to want / to think","v","我想去中国。","Wǒ xiǎng qù Zhōngguó.","I want to go to China."],
+    ["verb","xihuan","喜欢","xǐ huan","3,0","to like","v","我喜欢咖啡。","Wǒ xǐhuan kāfēi.","I like coffee."],
+
+    /* ---- PLACES ---- */
+    ["place","zhongguo","中国","Zhōng guó","1,2","China","n"],
+    ["place","beijing","北京","Běi jīng","3,1","Beijing","n"],
+    ["place","xuexiao","学校","xué xiào","2,4","school","n"],
+    ["place","shangdian","商店","shāng diàn","1,4","shop / store","n"],
+    ["place","yiyuan","医院","yī yuàn","1,4","hospital","n"],
+    ["place","fandian","饭店","fàn diàn","4,4","restaurant / hotel","n"],
+    ["place","zher","这儿","zhèr","4","here","pron"],
+    ["place","nar2","那儿","nàr","4","there","pron"],
+    ["place","zai","在","zài","4","at / in / (to be at)","v","我在家。","Wǒ zài jiā.","I am at home."],
+    ["place","li","里","lǐ","3","inside","n","在家里","zài jiā lǐ","inside the home"],
+    ["place","shang","上","shàng","4","up / on / above","n"],
+    ["place","xia","下","xià","4","down / under / below","n"],
+
+    /* ---- ADJECTIVES ---- */
+    ["adj","da","大","dà","4","big","adj"],
+    ["adj","xiao","小","xiǎo","3","small","adj"],
+    ["adj","duo","多","duō","1","many / much","adj"],
+    ["adj","shao","少","shǎo","3","few / little","adj"],
+    ["adj","gao","高","gāo","1","tall / high","adj"],
+    ["adj","leng","冷","lěng","3","cold","adj"],
+    ["adj","re","热","rè","4","hot","adj"],
+    ["adj","haochi","好吃","hǎo chī","3,1","tasty (food)","adj","这个菜很好吃。","Zhège cài hěn hǎochī.","This dish is delicious."],
+    ["adj","piaoliang","漂亮","piào liang","4,0","pretty","adj"],
+    ["adj","gaoxing","高兴","gāo xìng","1,4","happy / glad","adj","我很高兴。","Wǒ hěn gāoxìng.","I'm very happy."],
+    ["adj","lei","累","lèi","4","tired","adj"],
+    ["adj","mang","忙","máng","2","busy","adj"],
+
+    /* ---- SURVIVAL PHRASES ---- */
+    ["phrase","budong","我不懂","wǒ bù dǒng","3,4,3","I don't understand","phrase"],
+    ["phrase","tingbudong","我听不懂","wǒ tīng bu dǒng","3,1,0,3","I can't understand (what I hear)","phrase"],
+    ["phrase","shuoenglish","你会说英语吗","nǐ huì shuō Yīng yǔ ma","3,4,1,1,3,0","Do you speak English?","phrase"],
+    ["phrase","zaishuo","请再说一遍","qǐng zài shuō yí biàn","3,4,1,2,4","Please say it again","phrase"],
+    ["phrase","manyidian","请慢一点","qǐng màn yì diǎn","3,4,4,3","Please, a little slower","phrase"],
+    ["phrase","duoshaoqian","这个多少钱","zhè ge duō shao qián","4,0,1,0,2","How much is this?","phrase"],
+    ["phrase","yaozhege","我要这个","wǒ yào zhè ge","3,4,4,0","I want this one","phrase"],
+    ["phrase","cesuo","厕所在哪儿","cè suǒ zài nǎr","4,3,4,3","Where is the toilet?","phrase"],
+    ["phrase","jiaowo","我叫…","wǒ jiào …","3,4,0","My name is…","phrase"],
+    ["phrase","renshi","很高兴认识你","hěn gāo xìng rèn shi nǐ","3,1,4,4,0,3","Nice to meet you","phrase"],
+    ["phrase","ganbei","干杯","gān bēi","1,1","Cheers! (drinking toast)","phrase"],
+    ["phrase","jiezhang","买单","mǎi dān","3,1","The bill, please (let me pay)","phrase"]
+  ];
+
+  var CARDS = {};      // id -> card
+  var CARD_LIST = [];  // ordered
+  RAW.forEach(function(r){
+    var id = r[0]+"_"+r[1];
+    var card = {
+      id:id, deck:r[0], hz:r[2],
+      py: r[3].split(" "),
+      tone: r[4].split(",").map(function(x){return parseInt(x,10)||0;}),
+      en:r[5], pos:r[6]||""
+    };
+    if(r[7]) card.ex = { hz:r[7], py:r[8]||"", en:r[9]||"" };
+    if(r[10]) card.note = r[10];
+    CARDS[id]=card; CARD_LIST.push(card);
+  });
+
+  function byDeck(deckId){ return CARD_LIST.filter(function(c){return c.deck===deckId;}); }
+  function decksForStage(stage){ return DECKS.filter(function(d){return d.stage<=stage;}); }
+  function deck(id){ return DECKS.find(function(d){return d.id===id;}); }
+  /* Single source of truth for "which decks can feed new cards" — a pure function of
+     profile.stage, never its own stored field. Two copies of this fact used to drift
+     apart (unlockedDecks could go stale while stage advanced), silently starving Study
+     of new cards while Decks still showed everything as unlocked. */
+  function unlockedDeckIds(stage){ return decksForStage(stage).map(function(d){return d.id;}); }
+
+  /* Tone reference for the Tones trainer */
+  var TONES = [
+    { n:1, name:"First", mark:"ā", desc:"High and level — hold it flat, like singing one steady note.", syll:"mā", hz:"妈", gloss:"mom" },
+    { n:2, name:"Second", mark:"á", desc:"Rising — like the questioning 'huh?' your voice goes up.", syll:"má", hz:"麻", gloss:"hemp" },
+    { n:3, name:"Third", mark:"ǎ", desc:"Dipping — falls low, then rises back up. Often just stays low.", syll:"mǎ", hz:"马", gloss:"horse" },
+    { n:4, name:"Fourth", mark:"à", desc:"Falling — sharp and decisive, like a firm 'No!'.", syll:"mà", hz:"骂", gloss:"scold" },
+    { n:0, name:"Neutral", mark:"a", desc:"Light and quick, no stress — rides on the syllable before it.", syll:"ma", hz:"吗", gloss:"(question)" }
+  ];
+
+  window.CONTENT = {
+    DECKS:DECKS, CARDS:CARDS, CARD_LIST:CARD_LIST, TONES:TONES,
+    byDeck:byDeck, decksForStage:decksForStage, deck:deck, unlockedDeckIds:unlockedDeckIds,
+    allIds:function(){ return CARD_LIST.map(function(c){return c.id;}); },
+    count:CARD_LIST.length
+  };
+})();
+</script>
+
+<!-- ===== PART 3 · SRS ENGINE + STUDY VIEW ===== -->
+<script>
+(function(){
+  "use strict";
+  var App=window.App, C=window.CONTENT, lib=App.lib;
+
+  /* Leitner intervals (days) per box. Box 1 = learning. */
+  var IV = {1:0, 2:1, 3:3, 4:7, 5:16, 6:35, 7:75};
+
+  var SRS = window.SRS = {
+    rec:function(id){ return App.getState().srs.cards[id]; },
+    isLearned:function(id){ var r=this.rec(id); return !!(r && r.box>=2); },
+    introduced:function(id){ return !!this.rec(id); },
+
+    learnedCount:function(){ var c=App.getState().srs.cards,n=0; for(var k in c){ if(c[k].box>=2)n++; } return n; },
+    introducedCount:function(){ return Object.keys(App.getState().srs.cards).length; },
+
+    newIntroducedToday:function(){
+      var c=App.getState().srs.cards,t=lib.today(),n=0;
+      for(var k in c){ if(c[k].introISO && c[k].introISO.slice(0,10)===t) n++; }
+      return n;
+    },
+    newRemaining:function(){
+      var s=App.getState();
+      return Math.max(0, (s.prefs.newPerDay||8) - this.newIntroducedToday());
+    },
+    /* cards from unlocked decks with no record yet, in curriculum order */
+    newPool:function(){
+      var s=App.getState(), unlocked=C.unlockedDeckIds(s.profile.stage);
+      return C.CARD_LIST.filter(function(card){ return unlocked.indexOf(card.deck)>=0 && !s.srs.cards[card.id]; });
+    },
+    dueReviews:function(){
+      var s=App.getState(), t=lib.today(), out=[];
+      for(var k in s.srs.cards){ var r=s.srs.cards[k]; if(C.CARDS[k] && r.due && r.due<=t) out.push(k); }
+      out.sort(function(a,b){ return (s.srs.cards[a].due<s.srs.cards[b].due)?-1:1; });
+      return out;
+    },
+    dueCount:function(){ return this.dueReviews().length; },
+
+    /* preview the next interval label for a grade (0 again,1 hard,2 good,3 easy) */
+    preview:function(id,g){
+      var r=this.rec(id), wasNew=!r, box=wasNew?1:(r.box||1), nb=box, days;
+      if(g===0){ return "<1m"; }
+      if(g===1){ nb=box; days=IV[nb]; days=days<=1?0:Math.max(1,Math.round(days*0.5)); }
+      if(g===2){ nb=Math.min(7,(wasNew?1:box)+1); days=IV[nb]; }
+      if(g===3){ nb=Math.min(7,(wasNew?1:box)+2); days=Math.round(IV[nb]*1.3); }
+      if(days<=0) return "today";
+      if(days===1) return "1 day";
+      if(days<30) return days+" days";
+      return Math.round(days/30)+" mo";
+    },
+
+    touchStreak:function(){
+      var s=App.getState(), st=s.streak, t=lib.today();
+      if(st.lastISO===t) return;
+      var diff = st.lastISO ? lib.daysBetween(st.lastISO,t) : 999;
+      st.count = (st.lastISO && diff===1) ? (st.count+1) : 1;
+      st.lastISO=t; if(st.count>st.best) st.best=st.count;
+    },
+    todayLog:function(){
+      var s=App.getState(), t=lib.today();
+      var e=s.studyLog.find(function(x){return x.date===t;});
+      if(!e){ e={date:t,newLearned:0,reviewed:0,correct:0,total:0}; s.studyLog.push(e); }
+      return e;
+    },
+
+    /* grade a card. wasNew flag tells session whether to count as new. */
+    grade:function(id,g){
+      var s=App.getState(), r=s.srs.cards[id], wasNew=!r, t=lib.today();
+      if(wasNew) r={box:0,reps:0,lapses:0,introISO:lib.iso()};
+      r.reps=(r.reps||0)+1; r.lastISO=lib.iso();
+      var box=wasNew?1:(r.box||1);
+      if(g===0){ if(box>=2) r.lapses=(r.lapses||0)+1; box=1; r.due=t; }
+      else if(g===1){ var d=IV[box]; r.due = (d<=1)?t:lib.addDays(t,Math.max(1,Math.round(d*0.5))); }
+      else if(g===2){ box=Math.min(7,box+1); r.due=lib.addDays(t,IV[box]); }
+      else { box=Math.min(7,box+2); r.due=lib.addDays(t,Math.round(IV[box]*1.3)); }
+      r.box=box; s.srs.cards[id]=r;
+
+      var log=this.todayLog();
+      if(wasNew) log.newLearned++; else log.reviewed++;
+      log.total++; if(g>=2) log.correct++;
+      this.touchStreak();
+      App.saveState();
+      return { wasNew:wasNew, requeue:(r.due<=t) };
+    },
+
+    accuracy:function(){
+      var s=App.getState(), c=0,tt=0;
+      s.studyLog.forEach(function(e){ c+=e.correct||0; tt+=e.total||0; });
+      return tt? Math.round(c/tt*100):0;
+    }
+  };
+
+  /* ---------------------------------------------------------------
+     STUDY SESSION
+     --------------------------------------------------------------- */
+  var S = null;        // active session or null
+  var revealed = false;
+  var mountEl = null;
+
+  function buildSession(){
+    var reviews = SRS.dueReviews();
+    var cap = App.getState().prefs.reviewCap||120;
+    reviews = reviews.slice(0,cap);
+    var newBudget = SRS.newRemaining();
+    var fresh = SRS.newPool().slice(0,newBudget).map(function(c){return c.id;});
+
+    /* interleave: insert a new card every ~3 reviews */
+    var queue=[], ri=0, fi=0, since=99;
+    while(ri<reviews.length || fi<fresh.length){
+      if(fi<fresh.length && (since>=3 || ri>=reviews.length)){ queue.push(fresh[fi++]); since=0; }
+      else if(ri<reviews.length){ queue.push(reviews[ri++]); since++; }
+      else if(fi<fresh.length){ queue.push(fresh[fi++]); }
+    }
+    S = { queue:queue, i:0, done:0, plannedNew:fresh.length, plannedRev:reviews.length, newDone:0, revDone:0, correct:0 };
+    revealed=false;
+  }
+
+  function currentId(){ return S && S.i<S.queue.length ? S.queue[S.i] : null; }
+
+  function doGrade(g){
+    var id=currentId(); if(!id) return;
+    var res=SRS.grade(id,g);
+    S.done++; if(res.wasNew) S.newDone++; else S.revDone++; if(g>=2) S.correct++;
+    /* remove current; if it's due again today (Again, or Hard on a low box), reinsert a few ahead
+       rather than leaving it "due" but unreachable until the next session */
+    S.queue.splice(S.i,1);
+    if(res.requeue){
+      var pos=Math.min(S.queue.length, S.i+Math.min(5,S.queue.length));
+      S.queue.splice(pos,0,id);
+    }
+    revealed=false;
+    render(mountEl, App.getState());
+  }
+
+  function speakCurrent(){
+    var id=currentId(); if(!id) return;
+    var card=C.CARDS[id];
+    App.TTS.speak(card.hz);
+  }
+
+  /* ---------------------------------------------------------------
+     RENDER
+     --------------------------------------------------------------- */
+  function render(el, s){
+    mountEl=el;
+    var due=SRS.dueReviews().length, newRem=SRS.newRemaining(), newAvail=Math.min(newRem, SRS.newPool().length);
+
+    /* active session */
+    if(S){
+      if(S.i>=S.queue.length){ return renderComplete(el,s); }
+      return renderCard(el,s);
+    }
+
+    /* idle / start screen */
+    if(due===0 && newAvail===0){
+      el.innerHTML = head("Study","Spaced repetition") +
+        '<div class="card card--accent center stack" style="padding:var(--sp-12) var(--sp-6)">' +
+          '<div class="flash__hanzi" style="font-size:4rem">✓</div>' +
+          '<h3 class="display h3">All caught up</h3>' +
+          '<p class="muted">No reviews are due and you\'ve met today\'s new-word goal. Your brain needs spacing between reps — come back later or tomorrow.</p>' +
+          '<div class="row" style="justify-content:center;gap:var(--sp-2);flex-wrap:wrap">' +
+            '<button class="btn btn--secondary" data-go="decks">Browse decks</button>' +
+            '<button class="btn btn--ghost" data-go="progress">See progress</button>' +
+            '<button class="btn btn--ghost" id="study-extra">Study ahead anyway</button>' +
+          '</div>' +
+        '</div>';
+      wireGo(el);
+      var ex=el.querySelector("#study-extra");
+      if(ex) ex.addEventListener("click",function(){
+        /* pull up to 10 not-due learned cards to drill early */
+        var ids=[]; for(var k in s.srs.cards){ if(C.CARDS[k]) ids.push(k); }
+        ids.sort(function(a,b){return (s.srs.cards[a].due<s.srs.cards[b].due)?-1:1;});
+        ids=ids.slice(0,10);
+        if(!ids.length){ App.toast("Nothing to drill yet — learn some new words first.","info"); return; }
+        S={queue:ids,i:0,done:0,plannedNew:0,plannedRev:ids.length,newDone:0,revDone:0,correct:0}; revealed=false;
+        render(el,s);
+      });
+      return;
+    }
+
+    el.innerHTML = head("Study","Spaced repetition") +
+      '<div class="grid grid-2 mb-4">' +
+        statTile("Reviews due", String(due), due?"recall before they fade":"none waiting") +
+        statTile("New words", String(newAvail), newRem?("up to "+newRem+" more today"):"daily goal met") +
+      '</div>' +
+      '<div class="card card--notch stack">' +
+        '<div><div class="card__title">Today\'s session</div>' +
+        '<p class="muted text-sm mt-2">You\'ll see '+(due+newAvail)+' card'+((due+newAvail)===1?"":"s")+' — '+due+' review'+(due===1?"":"s")+' mixed with '+newAvail+' new word'+(newAvail===1?"":"s")+'. Reveal the answer, then rate how well you knew it. Inkstone schedules the next review for you.</p></div>' +
+        '<button class="btn btn--primary btn--lg btn--block" id="study-start">Start session →</button>' +
+        '<p class="faint text-xs center">'+(App.TTS.supported?"🔊 Audio is on — tap the speaker to hear native pronunciation.":"Audio playback isn\'t available in this browser.")+'</p>' +
+      '</div>';
+    el.querySelector("#study-start").addEventListener("click",function(){ buildSession(); render(el,s); });
+  }
+
+  function renderCard(el,s){
+    var id=currentId(), card=C.CARDS[id], r=SRS.rec(id), wasNew=!r;
+    var front=s.prefs.frontMode||"hanzi";
+    var remaining = S.queue.length - S.i;
+    var meter='<div class="study-meter">'+
+      '<span><b>'+remaining+'</b> left</span>'+
+      '<span><b>'+S.done+'</b> done</span>'+
+      '<span>新 <b>'+S.newDone+'</b>/'+S.plannedNew+'</span>'+
+      (wasNew?'<span class="badge badge--primary" style="padding:2px 8px">new word</span>':'<span class="badge" style="padding:2px 8px">box '+r.box+'</span>')+
+    '</div>';
+
+    var faceHTML, body="";
+    if(!revealed){
+      if(front==="en"){
+        faceHTML='<div class="flash__en" style="font-size:var(--fs-2xl)">'+lib.escapeHtml(card.en)+'</div><div class="flash__pos">'+lib.escapeHtml(card.pos)+'</div>';
+      } else {
+        if(front==="hanzi_pinyin"){
+          faceHTML='<div class="flash__rubywrap">'+lib.rubyHTML(card.hz,card.py,card.tone)+'</div>';
+        } else {
+          faceHTML='<div class="flash__hanzi">'+lib.escapeHtml(card.hz)+'</div>';
+        }
+      }
+      body =
+        '<div class="flash"><div class="flash__card">'+faceHTML+
+          (App.TTS.supported?'<button class="tts-btn" id="tts-btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg> Hear it</button>':'')+
+          '<div class="flash__hint">'+(front==="en"?"Say it in Mandarin, then":"Recall the meaning, then")+' reveal</div>'+
+        '</div></div>'+
+        '<button class="btn btn--primary btn--lg btn--block mt-4" id="reveal-btn">Show answer</button>';
+    } else {
+      faceHTML='<div class="flash__rubywrap">'+lib.rubyHTML(card.hz,card.py,card.tone)+'</div>'+
+        '<div class="flash__en">'+lib.escapeHtml(card.en)+'</div>'+
+        '<div class="flash__pos">'+lib.escapeHtml(card.pos)+(card.deck?' · '+lib.escapeHtml(C.deck(card.deck).label):'')+'</div>';
+      if(card.ex) faceHTML+='<div class="flash__ex"><div class="ex-hz">'+lib.escapeHtml(card.ex.hz)+'</div><div class="ex-py">'+lib.escapeHtml(card.ex.py)+'</div><div class="ex-en">'+lib.escapeHtml(card.ex.en)+'</div></div>';
+      if(card.note) faceHTML+='<div class="flash__note">💡 '+lib.escapeHtml(card.note)+'</div>';
+      body=
+        '<div class="flash"><div class="flash__card">'+faceHTML+
+          (App.TTS.supported?'<button class="tts-btn" id="tts-btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg> Hear it'+(card.ex?' / sentence':'')+'</button>':'')+
+        '</div></div>'+
+        lib.charCard(card.hz,"How to read it")+
+        '<div class="grade-row">'+
+          gradeBtn("again",0,"Again")+gradeBtn("hard",1,"Hard")+gradeBtn("good",2,"Good")+gradeBtn("easy",3,"Easy")+
+        '</div>'+
+        '<p class="faint text-xs center mt-2">Be honest — rating "Again" just brings the card back sooner. That\'s how the memory sticks.</p>';
+    }
+
+    el.innerHTML = head("Study","Session in progress") + meter + body;
+
+    function gradeBtn(kind,g,lbl){
+      return '<button class="grade grade--'+kind+'" data-g="'+g+'"><b>'+lbl+'</b><small>'+SRS.preview(id,g)+'</small></button>';
+    }
+    var tb=el.querySelector("#tts-btn");
+    if(tb) tb.addEventListener("click",function(){
+      tb.classList.add("is-playing");
+      var txt = (revealed && card.ex) ? (card.hz+"。"+card.ex.hz) : card.hz;
+      App.TTS.speak(txt, function(){ tb.classList.remove("is-playing"); });
+    });
+    var rv=el.querySelector("#reveal-btn");
+    if(rv) rv.addEventListener("click",function(){ revealed=true; render(el,s); });
+    el.querySelectorAll("[data-g]").forEach(function(b){ b.addEventListener("click",function(){ doGrade(parseInt(b.dataset.g,10)); }); });
+
+    /* autoplay on a fresh front */
+    if(!revealed && s.prefs.autoplay && App.TTS.supported){ setTimeout(function(){ App.TTS.speak(card.hz); },180); }
+  }
+
+  function renderComplete(el,s){
+    var acc = S.done? Math.round(S.correct/S.done*100):0;
+    var newDone=S.newDone, revDone=S.revDone;
+    S=null; revealed=false;
+    el.innerHTML = head("Study","Session complete") +
+      '<div class="card card--accent center stack" style="padding:var(--sp-10) var(--sp-6)">' +
+        '<div class="flash__hanzi" style="font-size:3.5rem">好</div>' +
+        '<h3 class="display h3">Nicely done</h3>' +
+        '<div class="grid grid-3" style="width:100%;max-width:440px;margin-inline:auto">' +
+          miniStat(newDone,"new learned") + miniStat(revDone,"reviewed") + miniStat(acc+"%","recalled") +
+        '</div>' +
+        '<div class="row" style="justify-content:center;gap:var(--sp-2);flex-wrap:wrap">' +
+          '<button class="btn btn--primary" id="study-again">Study more</button>' +
+          '<button class="btn btn--ghost" data-go="dashboard">Back home</button>' +
+        '</div>' +
+      '</div>';
+    wireGo(el);
+    el.querySelector("#study-again").addEventListener("click",function(){ render(el,App.getState()); });
+  }
+
+  /* helpers */
+  function head(title,eyebrow){
+    return '<div class="page-head"><div class="eyebrow">'+eyebrow+'</div><h1 class="display h2">'+title+'</h1></div>';
+  }
+  function statTile(label,value,sub){
+    return '<div class="card stat"><div class="stat__label">'+label+'</div><div class="stat__value">'+value+'</div><div class="stat__sub">'+sub+'</div></div>';
+  }
+  function miniStat(v,l){ return '<div><div class="stat__value" style="font-size:var(--fs-2xl)">'+v+'</div><div class="stat__label">'+l+'</div></div>'; }
+  function wireGo(el){ el.querySelectorAll("[data-go]").forEach(function(b){ b.addEventListener("click",function(){ App.showSection(b.dataset.go); }); }); }
+
+  App.registerView("study", render);
+  /* expose a couple helpers for other views */
+  App.studyStartDeck = function(deckId){
+    var s=App.getState();
+    var ids = C.byDeck(deckId).map(function(c){return c.id;});
+    /* prioritise: due/known first then new, but only this deck */
+    S={ queue:ids, i:0, done:0, plannedNew:ids.filter(function(id){return !s.srs.cards[id];}).length, plannedRev:0, newDone:0, revDone:0, correct:0 };
+    revealed=false;
+    App.showSection("study");
+  };
+})();
+</script>
+
+<!-- ===== PART 4 · ONBOARDING + DASHBOARD + DECKS ===== -->
+<script>
+(function(){
+  "use strict";
+  var App=window.App, C=window.CONTENT, lib=App.lib;
+
+  /* ---------------------------------------------------------------
+     ONBOARDING (overrides the Part-1 stub)
+     --------------------------------------------------------------- */
+  var ob = { step:0, name:"", goal:"travel", newPerDay:8, theme:App.activeThemeId() };
+  var GOALS=[
+    {id:"travel",  hz:"旅行", t:"Travel & survival", d:"Order food, ask directions, be polite. Practical phrases first."},
+    {id:"hsk",     hz:"考试", t:"HSK / exam track", d:"Systematic vocabulary toward standardised proficiency tests."},
+    {id:"heritage",hz:"文化", t:"Heritage & culture", d:"Reconnect with family roots — characters, family terms, daily life."},
+    {id:"business",hz:"商务", t:"Work & business", d:"Professional footing for meetings, travel and colleagues."}
+  ];
+
+  function renderOnboarding(){
+    var host=document.getElementById("onboarding");
+    var steps=[stepWelcome,stepName,stepGoal,stepPace,stepTheme,stepReady];
+    host.innerHTML='<div class="onb-wrap"><div class="onb-card">'+steps[ob.step]()+'</div></div>';
+    wireStep(host);
+  }
+
+  function dots(){
+    var n=6,out='<div class="row" style="justify-content:center;gap:6px;margin-bottom:var(--sp-5)">';
+    for(var i=0;i<n;i++) out+='<span style="width:8px;height:8px;border-radius:50%;background:'+(i<=ob.step?'var(--primary)':'var(--ink-650)')+'"></span>';
+    return out+'</div>';
+  }
+
+  function stepWelcome(){
+    return '<div class="card card--accent card--pad-lg stack">'+dots()+
+      '<div class="center"><div class="brand__mark han" style="width:64px;height:64px;font-size:34px;margin:0 auto var(--sp-4)">字</div>'+
+      '<div class="eyebrow">Welcome</div><h1 class="display h1" style="margin-top:var(--sp-2)">INKSTONE</h1></div>'+
+      '<p class="muted center">A patient Mandarin tutor in your browser. You\'ll learn real characters (汉字), their sounds (pinyin), the four tones, and how to string them into sentences — using <b>spaced repetition</b>, the proven way to remember vocabulary for the long haul.</p>'+
+      '<div class="tone-key" style="justify-content:center">'+
+        '<span class="t1">第一声 tone 1</span><span class="t2">第二声 tone 2</span><span class="t3">第三声 tone 3</span><span class="t4">第四声 tone 4</span><span class="t0">轻声 neutral</span>'+
+      '</div>'+
+      '<button class="btn btn--primary btn--lg btn--block" data-next>Begin →</button>'+
+      '<p class="faint text-xs center">Everything stays on this device. No account, no internet needed after loading.</p>'+
+    '</div>';
+  }
+  function stepName(){
+    return '<div class="card card--pad-lg stack">'+dots()+
+      '<div><div class="eyebrow">Step 1 · You</div><h2 class="display h3">What should I call you?</h2></div>'+
+      '<label class="field"><span class="field__label">Your name</span><input class="input" id="ob-name" type="text" placeholder="e.g. Sam" value="'+lib.escapeHtml(ob.name)+'" /></label>'+
+      '<div class="row between"><button class="btn btn--ghost" data-back>Back</button><button class="btn btn--primary" data-next>Continue →</button></div>'+
+    '</div>';
+  }
+  function stepGoal(){
+    return '<div class="card card--pad-lg stack">'+dots()+
+      '<div><div class="eyebrow">Step 2 · Why</div><h2 class="display h3">What are you learning for?</h2></div>'+
+      '<div class="grid" style="gap:var(--sp-2)">'+GOALS.map(function(g){
+        return '<button type="button" class="deck'+(ob.goal===g.id?' is-sel':'')+'" data-goal="'+g.id+'" style="'+(ob.goal===g.id?'border-color:var(--primary);background:var(--primary-soft)':'')+'">'+
+          '<div class="deck__icon han">'+g.hz+'</div><div class="deck__body"><div class="deck__name">'+g.t+'</div><div class="deck__sub">'+g.d+'</div></div></button>';
+      }).join("")+'</div>'+
+      '<p class="faint text-xs">This tailors the tone of your start — the foundation decks are the same great base for everyone.</p>'+
+      '<div class="row between"><button class="btn btn--ghost" data-back>Back</button><button class="btn btn--primary" data-next>Continue →</button></div>'+
+    '</div>';
+  }
+  function stepPace(){
+    var opts=[5,8,12,20];
+    return '<div class="card card--pad-lg stack">'+dots()+
+      '<div><div class="eyebrow">Step 3 · Pace</div><h2 class="display h3">New words per day</h2></div>'+
+      '<p class="muted text-sm">Reviews are automatic and unlimited — this is just how many <i>brand-new</i> words to introduce each day. Consistency beats cramming; 8 a day is ~240 a month.</p>'+
+      '<div class="seg" style="width:100%;justify-content:space-between">'+opts.map(function(n){
+        return '<button class="seg__btn'+(ob.newPerDay===n?' is-active':'')+'" data-pace="'+n+'" style="flex:1">'+n+'</button>';
+      }).join("")+'</div>'+
+      '<div class="row between"><button class="btn btn--ghost" data-back>Back</button><button class="btn btn--primary" data-next>Continue →</button></div>'+
+    '</div>';
+  }
+  function stepTheme(){
+    return '<div class="card card--pad-lg stack">'+dots()+
+      '<div><div class="eyebrow">Step 4 · Look</div><h2 class="display h3">Pick a palette</h2></div>'+
+      '<div class="set-grid" id="ob-theme">'+App.THEMES.map(function(t){
+        return '<button type="button" class="theme-swatch'+(ob.theme===t.id?' is-active':'')+'" data-theme="'+t.id+'"><span class="theme-swatch__dot" style="background:'+t.dot+'"></span><span style="font-weight:600">'+t.label+'</span></button>';
+      }).join("")+'</div>'+
+      '<div class="row between"><button class="btn btn--ghost" data-back>Back</button><button class="btn btn--primary" data-next>Continue →</button></div>'+
+    '</div>';
+  }
+  function stepReady(){
+    var stage1=C.decksForStage(1);
+    return '<div class="card card--accent card--pad-lg stack">'+dots()+
+      '<div><div class="eyebrow">Ready</div><h2 class="display h3">你好, '+lib.escapeHtml(ob.name||"friend")+'!</h2></div>'+
+      '<p class="muted">I\'ve unlocked your <b>Foundation</b> decks — '+stage1.length+' of them, covering greetings, the essential glue words, pronouns, numbers, family, questions and time. That\'s '+C.decksForStage(1).reduce(function(a,d){return a+C.byDeck(d.id).length;},0)+' words to start.</p>'+
+      '<div class="grid grid-2" style="gap:var(--sp-2)">'+stage1.slice(0,6).map(function(d){
+        return '<div class="row" style="gap:var(--sp-3)"><span class="deck__icon han" style="width:36px;height:36px;font-size:16px">'+d.icon+'</span><span class="text-sm" style="font-weight:600;color:var(--text-100)">'+d.label+'</span></div>';
+      }).join("")+'</div>'+
+      '<p class="faint text-xs">Clear the Foundation and pass the Stage Test to unlock Builder decks (food, verbs, places, adjectives) and then Survival Phrases.</p>'+
+      '<button class="btn btn--primary btn--lg btn--block" data-finish>Start learning →</button>'+
+    '</div>';
+  }
+
+  function wireStep(host){
+    var nameI=host.querySelector("#ob-name");
+    if(nameI) nameI.addEventListener("input",function(){ ob.name=nameI.value; });
+    host.querySelectorAll("[data-goal]").forEach(function(b){ b.addEventListener("click",function(){ ob.goal=b.dataset.goal; renderOnboarding(); }); });
+    host.querySelectorAll("[data-pace]").forEach(function(b){ b.addEventListener("click",function(){ ob.newPerDay=parseInt(b.dataset.pace,10); renderOnboarding(); }); });
+    host.querySelectorAll("[data-theme]").forEach(function(b){ b.addEventListener("click",function(){ ob.theme=b.dataset.theme; App.applyTheme(ob.theme,false); renderOnboarding(); }); });
+    var nx=host.querySelector("[data-next]"); if(nx) nx.addEventListener("click",function(){ if(nameI) ob.name=nameI.value; ob.step++; renderOnboarding(); });
+    var bk=host.querySelector("[data-back]"); if(bk) bk.addEventListener("click",function(){ ob.step--; renderOnboarding(); });
+    var fn=host.querySelector("[data-finish]"); if(fn) fn.addEventListener("click",finish);
+  }
+  function finish(){
+    App.applyTheme(ob.theme,true);
+    App.completeOnboarding({
+      profile:{ name:(ob.name||"Friend").trim().slice(0,40), goal:ob.goal, stage:1 },
+      prefs:{ newPerDay:ob.newPerDay }
+    });
+  }
+  App.renderOnboarding=renderOnboarding;
+
+  /* ---------------------------------------------------------------
+     DASHBOARD
+     --------------------------------------------------------------- */
+  var STAGE_NAMES={1:"Foundation",2:"Builder",3:"Conversational"};
+  function stageBadge(stage){
+    var cls = stage>=3?"stage3":(stage===2?"stage2":"stage1");
+    return '<span class="badge badge--'+cls+'"><span class="dot"></span>Stage '+stage+' · '+STAGE_NAMES[stage]+'</span>';
+  }
+
+  function renderDashboard(el,s){
+    var SRS=window.SRS;
+    var due=SRS.dueReviews().length, newRem=Math.min(SRS.newRemaining(),SRS.newPool().length);
+    var learned=SRS.learnedCount(), introduced=SRS.introducedCount();
+    var totalUnlocked=C.unlockedDeckIds(s.profile.stage).reduce(function(a,d){return a+C.byDeck(d).length;},0);
+    var streak = (s.streak.lastISO && lib.daysBetween(s.streak.lastISO,lib.today())<=1) ? s.streak.count : 0;
+    var acc=SRS.accuracy();
+
+    /* stage progress: learned words within unlocked decks vs total unlocked */
+    var pct = totalUnlocked? Math.round(learned/totalUnlocked*100):0;
+
+    el.innerHTML =
+      '<div class="page-head row between wrap">'+
+        '<div><div class="eyebrow">命令中心 · Command center</div><h1 class="display h2">你好, '+lib.escapeHtml(s.profile.name)+'</h1></div>'+
+        stageBadge(s.profile.stage)+
+      '</div>'+
+
+      '<div class="grid grid-4 mb-4">'+
+        tile("Due now", String(due), due?"reviews waiting":"all reviewed", "primary")+
+        tile("New today", String(newRem), newRem?"words available":"goal met", "")+
+        tile("Streak", String(streak), s.streak.best?("best "+s.streak.best+" 🔥"):"start today", "")+
+        tile("Words known", String(learned), "of "+introduced+" seen", "")+
+      '</div>'+
+
+      '<div class="grid" style="grid-template-columns:1.5fr 1fr">'+
+        '<div class="card card--notch stack">'+
+          '<div class="card__head"><div class="card__title">Ready to study</div>'+
+            (due+newRem>0?'<span class="badge badge--primary">'+(due+newRem)+' queued</span>':'<span class="badge badge--success">clear</span>')+'</div>'+
+          (due+newRem>0
+            ? '<p class="muted text-sm">'+due+' review'+(due===1?"":"s")+' and '+newRem+' new word'+(newRem===1?"":"s")+' are ready. A short, regular session is all it takes.</p>'+
+              '<button class="btn btn--primary btn--lg btn--block" data-go="study">Start studying →</button>'
+            : '<p class="muted text-sm">You\'re caught up for now. Spacing is doing its job — review power comes from the gaps between sessions. Browse a deck or check your progress.</p>'+
+              '<div class="row" style="gap:var(--sp-2)"><button class="btn btn--secondary" data-go="decks">Browse decks</button><button class="btn btn--ghost" data-go="study">Drill ahead</button></div>')+
+        '</div>'+
+        '<div class="card stack">'+
+          '<div class="card__head"><div class="card__title">Stage '+s.profile.stage+' · '+STAGE_NAMES[s.profile.stage]+'</div><span class="badge">'+pct+'%</span></div>'+
+          '<div class="progress progress--stage1"><div class="progress__bar" style="width:'+pct+'%"></div></div>'+
+          '<p class="muted text-sm">'+learned+' of '+totalUnlocked+' unlocked words mastered. '+
+            (s.profile.stage<3?'Take the <b>Stage Test</b> when you\'re ready to unlock the next set of decks.':'You\'ve reached the top stage — keep your reviews sharp!')+'</p>'+
+          (s.profile.stage<3?'<button class="btn btn--secondary btn--sm btn--block" data-go="test">Go to Stage Test</button>':'')+
+        '</div>'+
+      '</div>'+
+
+      '<div class="card mt-4">'+
+        '<div class="card__head"><div class="card__title">Continue a deck</div><button class="btn btn--ghost btn--sm" data-go="decks">All decks</button></div>'+
+        '<div class="grid grid-2" style="gap:var(--sp-2)">'+deckSnapshots(s)+'</div>'+
+      '</div>'+
+
+      '<p class="faint text-xs mt-6 center mono">'+(acc?("Lifetime recall accuracy "+acc+"% · "):"")+introduced+' / '+C.count+' words encountered · all data stored locally</p>';
+
+    el.querySelectorAll("[data-go]").forEach(function(b){ b.addEventListener("click",function(){ App.showSection(b.dataset.go); }); });
+    el.querySelectorAll("[data-deck]").forEach(function(b){ b.addEventListener("click",function(){ App.studyStartDeck(b.dataset.deck); }); });
+
+    function tile(label,value,sub,kind){
+      return '<div class="card stat'+(kind==="primary"&&(due+newRem>0)?' card--accent':'')+'"><div class="stat__label">'+label+'</div><div class="stat__value"'+(kind==="primary"&&due?' style="color:var(--primary)"':'')+'>'+value+'</div><div class="stat__sub">'+sub+'</div></div>';
+    }
+  }
+  function deckSnapshots(s){
+    var unlocked=C.unlockedDeckIds(s.profile.stage).map(function(id){return C.deck(id);}).filter(Boolean);
+    /* pick up to 4 with the lowest mastery */
+    var withProg=unlocked.map(function(d){
+      var cards=C.byDeck(d.id), known=cards.filter(function(c){return window.SRS.isLearned(c.id);}).length;
+      return {d:d, known:known, total:cards.length, pct:cards.length?Math.round(known/cards.length*100):0};
+    }).sort(function(a,b){return a.pct-b.pct;}).slice(0,4);
+    return withProg.map(function(o){
+      return '<button class="deck" data-deck="'+o.d.id+'"><div class="deck__icon han">'+o.d.icon+'</div>'+
+        '<div class="deck__body"><div class="deck__name">'+o.d.label+'</div><div class="deck__sub">'+o.known+'/'+o.total+' mastered</div>'+
+        '<div class="progress" style="height:6px;margin-top:6px"><div class="progress__bar" style="width:'+o.pct+'%"></div></div></div></button>';
+    }).join("");
+  }
+
+  App.registerView("dashboard", renderDashboard);
+
+  /* ---------------------------------------------------------------
+     DECKS BROWSER
+     --------------------------------------------------------------- */
+  function renderDecks(el,s){
+    var SRS=window.SRS;
+    var groups=[{stage:1,name:"Foundation"},{stage:2,name:"Builder"},{stage:3,name:"Conversational"}];
+    var html=
+      '<div class="page-head"><div class="eyebrow">词库 · Library</div><h1 class="display h2">Decks</h1>'+
+      '<p class="muted text-sm mt-2">'+C.DECKS.length+' themed decks · '+C.count+' words. Tap an unlocked deck to drill it directly, or browse every word inside.</p></div>';
+
+    groups.forEach(function(g){
+      var decks=C.DECKS.filter(function(d){return d.stage===g.stage;});
+      if(!decks.length) return;
+      var unlocked = s.profile.stage>=g.stage;
+      html+='<div class="row between" style="margin:var(--sp-5) 0 var(--sp-3)"><div class="eyebrow" style="color:var(--text-300)">Stage '+g.stage+' · '+g.name+'</div>'+
+        (unlocked?'<span class="badge badge--success" style="padding:2px 8px">unlocked</span>':'<span class="badge" style="padding:2px 8px">🔒 locked</span>')+'</div>';
+      html+='<div class="grid" style="gap:var(--sp-2)">';
+      decks.forEach(function(d){
+        var cards=C.byDeck(d.id), known=cards.filter(function(c){return SRS.isLearned(c.id);}).length;
+        var pct=cards.length?Math.round(known/cards.length*100):0;
+        html+='<div class="deck'+(unlocked?'':' is-locked')+'" data-open="'+d.id+'">'+
+          '<div class="deck__icon han">'+d.icon+'</div>'+
+          '<div class="deck__body"><div class="deck__name">'+d.label+' <span class="faint mono text-xs">'+d.hz+'</span></div>'+
+          '<div class="deck__sub">'+d.desc+'</div></div>'+
+          '<div class="deck__prog"><div class="mono text-xs" style="color:var(--text-200)">'+known+'/'+cards.length+'</div>'+
+          '<div class="progress" style="height:6px"><div class="progress__bar" style="width:'+pct+'%"></div></div></div>'+
+        '</div>';
+      });
+      html+='</div>';
+    });
+    el.innerHTML=html;
+    el.querySelectorAll("[data-open]").forEach(function(b){
+      b.addEventListener("click",function(){
+        var d=C.deck(b.dataset.open);
+        if(s.profile.stage<d.stage){ App.toast("🔒 Reach Stage "+d.stage+" to unlock this deck. Pass the Stage Test first.","warn"); return; }
+        openDeck(d, s);
+      });
+    });
+  }
+
+  function openDeck(d, s){
+    var SRS=window.SRS, cards=C.byDeck(d.id);
+    var modal=ensureDeckModal();
+    var dlg=modal.querySelector("#deck-modal-body");
+    var known=cards.filter(function(c){return SRS.isLearned(c.id);}).length;
+    dlg.innerHTML=
+      '<div class="modal__head"><div><div class="eyebrow">'+d.hz+' · '+cards.length+' words · '+known+' mastered</div><h3 class="display h3">'+d.label+'</h3></div>'+
+        '<button class="modal__close" data-close aria-label="Close"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>'+
+      '<div class="card card--flush" style="background:transparent;border:0">'+cards.map(function(c){
+        var r=SRS.rec(c.id);
+        var st = r? (r.box>=2?'<span class="badge badge--success" style="padding:2px 7px">box '+r.box+'</span>':'<span class="badge badge--warn" style="padding:2px 7px">learning</span>') : '<span class="badge" style="padding:2px 7px">new</span>';
+        return '<div class="wordrow"><span class="hz" data-say="'+lib.escapeHtml(c.hz)+'">'+lib.escapeHtml(c.hz)+'</span>'+
+          '<span class="py mono">'+lib.pinyinHTML(c.py,c.tone)+'</span>'+
+          '<span class="en">'+lib.escapeHtml(c.en)+' <span class="faint text-xs">· '+lib.escapeHtml(c.pos)+'</span></span>'+
+          '<span class="st">'+st+'</span></div>';
+      }).join("")+'</div>'+
+      '<div class="modal__foot"><button class="btn btn--ghost" data-close>Close</button><button class="btn btn--primary" id="deck-study">Study this deck →</button></div>';
+    if(App.TTS.supported){
+      dlg.querySelectorAll("[data-say]").forEach(function(x){ x.style.cursor="pointer"; x.addEventListener("click",function(){ App.TTS.speak(x.dataset.say); }); });
+    }
+    dlg.querySelector("#deck-study").addEventListener("click",function(){ App.closeModal("modal-deck"); App.studyStartDeck(d.id); });
+    App.openModal("modal-deck");
+  }
+  function ensureDeckModal(){
+    var m=document.getElementById("modal-deck"); if(m) return m;
+    m=document.createElement("div"); m.className="modal"; m.id="modal-deck"; m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true");
+    m.innerHTML='<div class="modal__backdrop" data-close></div><div class="modal__dialog" id="deck-modal-body"></div>';
+    document.body.appendChild(m);
+    m.addEventListener("click",function(e){ if(e.target.closest("[data-close]")) App.closeModal("modal-deck"); });
+    return m;
+  }
+
+  App.registerView("decks", renderDecks);
+})();
+</script>
+
+<!-- ===== PART 5 · TONES TRAINER + LISTENING PRACTICE ===== -->
+<script>
+(function(){
+  "use strict";
+  var App=window.App, C=window.CONTENT, lib=App.lib;
+  var toneClass=["t0","t1","t2","t3","t4"];
+
+  /* ---------------------------------------------------------------
+     TONES TRAINER
+     --------------------------------------------------------------- */
+  var tq=null; // tone quiz state
+
+  function singleSyllablePool(){
+    /* curated unambiguous single-syllable items for the ear quiz */
+    return C.CARD_LIST.filter(function(c){ return c.py.length===1 && c.tone[0]>=1 && c.tone[0]<=4; })
+      .map(function(c){ return { hz:c.hz, tone:c.tone[0], py:c.py[0], en:c.en }; });
+  }
+
+  function renderTones(el,s){
+    var demo='<div class="grid grid-4" style="gap:var(--sp-3)">'+C.TONES.filter(function(t){return t.n>=1;}).map(function(t){
+      return '<div class="tone-cell" data-say="'+t.hz+'"><div class="sy '+toneClass[t.n]+'">'+t.mark+'</div>'+
+        '<div class="nm">Tone '+t.n+' · '+t.name+'</div>'+
+        '<div class="ct han '+toneClass[t.n]+'" style="font-size:var(--fs-xl);margin-top:6px">'+t.syll+' '+t.hz+'</div>'+
+        '<div class="ct">'+t.gloss+'</div></div>';
+    }).join("")+'</div>';
+
+    var neutral=C.TONES.find(function(t){return t.n===0;});
+
+    el.innerHTML=
+      '<div class="page-head"><div class="eyebrow">声调 · The four tones</div><h1 class="display h2">Tones</h1>'+
+      '<p class="muted text-sm mt-2">Mandarin is tonal: the same syllable means different things depending on its pitch. The classic example is <b>ma</b> — five ways, five meanings. Tap any cell to hear it.</p></div>'+
+
+      '<div class="card card--notch stack mb-4">'+
+        '<div class="card__title">妈 麻 马 骂 — same sound, four pitches</div>'+
+        demo+
+        '<div class="tone-cell" data-say="'+neutral.hz+'" style="max-width:240px"><div class="sy t0">'+neutral.mark+'</div><div class="nm">Neutral · light</div><div class="ct han t0" style="font-size:var(--fs-xl);margin-top:6px">'+neutral.syll+' '+neutral.hz+'</div><div class="ct">'+neutral.gloss+' particle</div></div>'+
+        '<div class="grid grid-2" style="gap:var(--sp-2)">'+C.TONES.map(function(t){
+          return '<div class="row" style="gap:var(--sp-3);align-items:flex-start"><span class="badge '+(t.n?'':'')+'" style="background:transparent;border-color:var(--line-2)"><span class="dot '+toneClass[t.n]+'" style="background:currentColor" ></span><span class="'+toneClass[t.n]+'">'+t.name+'</span></span><span class="text-sm muted" style="flex:1">'+lib.escapeHtml(t.desc)+'</span></div>';
+        }).join("")+'</div>'+
+        (App.TTS.supported?'':'<p class="faint text-xs">Audio isn\'t available in this browser — try Chrome or Safari to hear the tones.</p>')+
+      '</div>'+
+
+      '<div class="card stack" id="tone-quiz-card">'+
+        '<div class="card__head"><div class="card__title">Ear training</div><span class="badge" id="tq-score">0 / 0</span></div>'+
+        '<div id="tone-quiz"></div>'+
+      '</div>';
+
+    el.querySelectorAll("[data-say]").forEach(function(c){ c.addEventListener("click",function(){ App.TTS.speak(c.dataset.say); }); });
+    renderToneQuiz(el,true);
+  }
+
+  function renderToneQuiz(el,fresh){
+    var box=el.querySelector("#tone-quiz"); if(!box) return;
+    if(!App.TTS.supported){ box.innerHTML='<p class="muted text-sm">Ear training needs audio playback, which isn\'t available here.</p>'; return; }
+    if(fresh||!tq) tq={score:0,total:0,answered:false,item:null};
+    var pool=singleSyllablePool();
+    var item=pool[Math.floor(Math.random()*pool.length)];
+    tq.item=item; tq.answered=false;
+
+    box.innerHTML=
+      '<p class="muted text-sm">Listen and pick the tone you hear.</p>'+
+      '<button class="tts-btn" id="tq-play" style="margin-top:var(--sp-3)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg> Play sound</button>'+
+      '<div class="grid grid-4" style="gap:var(--sp-2);margin-top:var(--sp-4)">'+[1,2,3,4].map(function(n){
+        return '<button class="opt center" data-tone="'+n+'" style="padding:var(--sp-4) var(--sp-2)"><span class="'+toneClass[n]+'" style="font-size:var(--fs-xl);font-weight:700">'+["","ā","á","ǎ","à"][n]+'</span><br><span class="text-xs faint">Tone '+n+'</span></button>';
+      }).join("")+'</div>'+
+      '<div id="tq-feedback" style="min-height:24px;margin-top:var(--sp-3)"></div>';
+
+    el.querySelector("#tq-score").textContent=tq.score+" / "+tq.total;
+    var playBtn=el.querySelector("#tq-play");
+    playBtn.addEventListener("click",function(){ App.TTS.speak(item.hz); });
+    setTimeout(function(){ App.TTS.speak(item.hz); },200);
+
+    box.querySelectorAll("[data-tone]").forEach(function(b){
+      b.addEventListener("click",function(){
+        if(tq.answered) return; tq.answered=true; tq.total++;
+        var pick=parseInt(b.dataset.tone,10), correct=item.tone===pick;
+        if(correct) tq.score++;
+        box.querySelectorAll("[data-tone]").forEach(function(x){
+          var n=parseInt(x.dataset.tone,10); x.disabled=true;
+          if(n===item.tone) x.classList.add("is-correct");
+          else if(x===b) x.classList.add("is-wrong");
+        });
+        el.querySelector("#tq-score").textContent=tq.score+" / "+tq.total;
+        el.querySelector("#tq-feedback").innerHTML=
+          (correct?'<span class="text-sm" style="color:var(--success)">✓ Right — ':'<span class="text-sm" style="color:var(--danger)">✗ It was ')+
+          '<b class="han '+toneClass[item.tone]+'">'+lib.escapeHtml(item.hz)+'</b> <span class="mono '+toneClass[item.tone]+'">'+lib.escapeHtml(item.py)+'</span> · '+lib.escapeHtml(item.en)+' (tone '+item.tone+')</span>'+
+          ' <button class="btn btn--primary btn--sm" id="tq-next" style="margin-left:8px">Next →</button>';
+        el.querySelector("#tq-next").addEventListener("click",function(){ renderToneQuiz(el,false); });
+      });
+    });
+  }
+  App.registerView("tones", renderTones);
+
+  /* ---------------------------------------------------------------
+     LISTENING PRACTICE
+     --------------------------------------------------------------- */
+  var ls=null;
+  function listenPool(s){
+    /* prefer words the learner has seen; fall back to unlocked decks */
+    var seen=C.CARD_LIST.filter(function(c){ return s.srs.cards[c.id]; });
+    if(seen.length>=4) return seen;
+    var unlocked=C.unlockedDeckIds(s.profile.stage);
+    var pool=C.CARD_LIST.filter(function(c){ return unlocked.indexOf(c.deck)>=0; });
+    return pool.length>=4?pool:C.CARD_LIST.slice();
+  }
+
+  function renderListen(el,s){
+    if(!App.TTS.supported){
+      el.innerHTML='<div class="page-head"><div class="eyebrow">听力 · Listening</div><h1 class="display h2">Listen</h1></div>'+
+        '<div class="placeholder"><h4>Audio not available</h4><p class="text-sm">This browser can\'t play speech synthesis. Try Chrome, Edge or Safari to use listening practice.</p></div>';
+      return;
+    }
+    var pool=listenPool(s);
+    if(pool.length<4){
+      el.innerHTML='<div class="page-head"><div class="eyebrow">听力 · Listening</div><h1 class="display h2">Listen</h1></div>'+
+        '<div class="placeholder"><h4>Learn a few words first</h4><p class="text-sm">Listening practice quizzes you on words you\'ve studied. Do a study session, then come back.</p>'+
+        '<button class="btn btn--primary btn--sm mt-4" data-go="study">Go study</button></div>';
+      el.querySelectorAll("[data-go]").forEach(function(b){b.addEventListener("click",function(){App.showSection(b.dataset.go);});});
+      return;
+    }
+    if(!ls) ls={score:0,total:0};
+    nextListen(el,s,pool);
+  }
+
+  function nextListen(el,s,pool){
+    var answer=pool[Math.floor(Math.random()*pool.length)];
+    var opts=[answer];
+    var guard=0;
+    while(opts.length<4 && guard<200){
+      guard++;
+      var cand=pool[Math.floor(Math.random()*pool.length)];
+      if(opts.every(function(o){return o.en!==cand.en;})) opts.push(cand);
+    }
+    /* if pool tiny on meanings, top up from full list */
+    guard=0;
+    while(opts.length<4 && guard<200){ guard++; var c=C.CARD_LIST[Math.floor(Math.random()*C.CARD_LIST.length)]; if(opts.every(function(o){return o.en!==c.en;})) opts.push(c); }
+    shuffle(opts);
+
+    el.innerHTML=
+      '<div class="page-head row between wrap"><div><div class="eyebrow">听力 · Listening</div><h1 class="display h2">Listen</h1></div>'+
+      '<span class="badge" id="ls-score">'+ls.score+' / '+ls.total+'</span></div>'+
+      '<div class="card card--notch stack">'+
+        '<p class="muted text-sm">Tap play, then choose the English meaning of what you hear.</p>'+
+        '<div class="center"><button class="tts-btn" id="ls-play" style="font-size:var(--fs-md);padding:var(--sp-4) var(--sp-6)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg> Play</button></div>'+
+        '<div class="grid" style="gap:var(--sp-2)" id="ls-opts">'+opts.map(function(o,i){
+          return '<button class="opt" data-i="'+i+'" data-correct="'+(o.en===answer.en?1:0)+'">'+lib.escapeHtml(o.en)+'</button>';
+        }).join("")+'</div>'+
+        '<div id="ls-feedback" style="min-height:28px"></div>'+
+      '</div>';
+
+    var playBtn=el.querySelector("#ls-play");
+    function play(){ var txt = answer.ex? answer.hz : answer.hz; App.TTS.speak(txt); }
+    playBtn.addEventListener("click",play);
+    setTimeout(play,220);
+
+    var answered=false;
+    el.querySelectorAll("#ls-opts .opt").forEach(function(b){
+      b.addEventListener("click",function(){
+        if(answered) return; answered=true; ls.total++;
+        var correct=b.dataset.correct==="1"; if(correct) ls.score++;
+        el.querySelectorAll("#ls-opts .opt").forEach(function(x){
+          x.disabled=true;
+          if(x.dataset.correct==="1") x.classList.add("is-correct");
+          else if(x===b) x.classList.add("is-wrong");
+        });
+        el.querySelector("#ls-score").textContent=ls.score+" / "+ls.total;
+        el.querySelector("#ls-feedback").innerHTML=
+          '<div class="row between wrap" style="margin-top:var(--sp-2)"><div>'+
+          '<span class="han" style="font-size:var(--fs-2xl)">'+lib.escapeHtml(answer.hz)+'</span> '+
+          '<span class="mono">'+lib.pinyinHTML(answer.py,answer.tone)+'</span> '+
+          '<span class="muted text-sm">· '+lib.escapeHtml(answer.en)+'</span></div>'+
+          '<button class="btn btn--primary btn--sm" id="ls-next">Next →</button></div>';
+        el.querySelector("#ls-next").addEventListener("click",function(){ nextListen(el,s,pool); });
+      });
+    });
+  }
+  function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+
+  App.registerView("listen", renderListen);
+})();
+</script>
+
+<!-- ===== PART 6 · PROGRESS + STAGE TEST ===== -->
+<script>
+(function(){
+  "use strict";
+  var App=window.App, C=window.CONTENT, lib=App.lib;
+  var charts=[];
+  function clearCharts(){ charts.forEach(function(c){ try{c.destroy();}catch(e){} }); charts=[]; }
+  function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+  /* ---------------------------------------------------------------
+     PROGRESS
+     --------------------------------------------------------------- */
+  function renderProgress(el,s){
+    clearCharts();
+    var SRS=window.SRS;
+    var learned=SRS.learnedCount(), introduced=SRS.introducedCount();
+    var acc=SRS.accuracy();
+    var totalReviews=s.studyLog.reduce(function(a,e){return a+(e.total||0);},0);
+    var streak=(s.streak.lastISO && lib.daysBetween(s.streak.lastISO,lib.today())<=1)?s.streak.count:0;
+
+    el.innerHTML=
+      '<div class="page-head"><div class="eyebrow">进度 · Progress</div><h1 class="display h2">Progress</h1></div>'+
+      '<div class="grid grid-4 mb-4">'+
+        st("Words known",String(learned),"mastered (box 2+)")+
+        st("Recall accuracy",acc+"%","across all answers")+
+        st("Day streak",String(streak),s.streak.best?("best "+s.streak.best):"—")+
+        st("Total reviews",String(totalReviews),introduced+" words seen")+
+      '</div>'+
+
+      '<div class="grid" style="grid-template-columns:1fr 1fr">'+
+        '<div class="card"><div class="card__head"><div class="card__title">Vocabulary growth</div><span class="badge">'+introduced+' / '+C.count+'</span></div><div style="height:240px"><canvas id="chart-growth"></canvas></div></div>'+
+        '<div class="card"><div class="card__head"><div class="card__title">Cards reviewed · last 14 days</div></div><div style="height:240px"><canvas id="chart-reviews"></canvas></div></div>'+
+      '</div>'+
+
+      '<div class="card mt-4"><div class="card__head"><div class="card__title">Study calendar</div><span class="badge" id="cal-legend">last 12 weeks</span></div><div id="cal" class="calendar-grid"></div>'+
+        '<div class="row" style="gap:6px;justify-content:flex-end;margin-top:var(--sp-3)"><span class="faint text-xs">less</span>'+
+        '<span class="cal-cell" style="width:12px;height:12px"></span><span class="cal-cell lv1" style="width:12px;height:12px"></span><span class="cal-cell lv2" style="width:12px;height:12px"></span><span class="cal-cell lv3" style="width:12px;height:12px"></span>'+
+        '<span class="faint text-xs">more</span></div></div>'+
+
+      '<div class="card mt-4"><div class="card__head"><div class="card__title">Deck mastery</div></div><div class="stack" style="gap:var(--sp-3)">'+deckBars(s)+'</div></div>';
+
+    buildGrowthChart(s);
+    buildReviewsChart(s);
+    buildCalendar(s);
+
+    function st(label,value,sub){ return '<div class="card stat"><div class="stat__label">'+label+'</div><div class="stat__value">'+value+'</div><div class="stat__sub">'+sub+'</div></div>'; }
+  }
+
+  function deckBars(s){
+    var SRS=window.SRS;
+    return C.unlockedDeckIds(s.profile.stage).map(function(id){return C.deck(id);}).filter(Boolean).map(function(d){
+      var cards=C.byDeck(d.id), known=cards.filter(function(c){return SRS.isLearned(c.id);}).length;
+      var pct=cards.length?Math.round(known/cards.length*100):0;
+      return '<div><div class="row between" style="margin-bottom:4px"><span class="text-sm" style="color:var(--text-100)"><span class="han">'+d.icon+'</span> '+d.label+'</span><span class="mono text-xs faint">'+known+'/'+cards.length+'</span></div>'+
+        '<div class="progress" style="height:8px"><div class="progress__bar" style="width:'+pct+'%"></div></div></div>';
+    }).join("") || '<p class="muted text-sm">No decks unlocked yet.</p>';
+  }
+
+  function buildGrowthChart(s){
+    var cv=document.getElementById("chart-growth"); if(!cv||!window.Chart) return;
+    var log=s.studyLog.slice().sort(function(a,b){return a.date<b.date?-1:1;});
+    var labels=[],data=[],cum=0;
+    if(!log.length){ labels=[lib.today()]; data=[0]; }
+    log.forEach(function(e){ cum+=(e.newLearned||0); labels.push(e.date.slice(5)); data.push(cum); });
+    var prim=cssVar("--primary")||"#c1272d";
+    charts.push(new Chart(cv,{type:"line",data:{labels:labels,datasets:[{label:"Words learned",data:data,borderColor:prim,backgroundColor:prim+"22",fill:true,tension:.3,pointRadius:2}]},
+      options:chartOpts(true)}));
+  }
+  function buildReviewsChart(s){
+    var cv=document.getElementById("chart-reviews"); if(!cv||!window.Chart) return;
+    var labels=[],data=[],map={};
+    s.studyLog.forEach(function(e){ map[e.date]=e.total||0; });
+    for(var i=13;i>=0;i--){ var d=lib.addDays(lib.today(),-i); labels.push(d.slice(5)); data.push(map[d]||0); }
+    var sec=cssVar("--secondary")||"#c8a45a";
+    charts.push(new Chart(cv,{type:"bar",data:{labels:labels,datasets:[{label:"Cards",data:data,backgroundColor:sec,borderRadius:4}]},options:chartOpts(false)}));
+  }
+  function chartOpts(area){
+    var grid="rgba(245,230,200,.08)", txt=cssVar("--text-400")||"#9a7f54";
+    return {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:grid},ticks:{color:txt,font:{size:9,family:"JetBrains Mono"},maxRotation:0,autoSkip:true,maxTicksLimit:7}},
+              y:{beginAtZero:true,grid:{color:grid},ticks:{color:txt,font:{size:9,family:"JetBrains Mono"},precision:0}}}};
+  }
+  function buildCalendar(s){
+    var box=document.getElementById("cal"); if(!box) return;
+    var map={}; s.studyLog.forEach(function(e){ map[e.date]=e.total||0; });
+    var t=lib.today(), cells="";
+    for(var i=83;i>=0;i--){
+      var d=lib.addDays(t,-i), v=map[d]||0, lv = v>=30?"lv3":v>=10?"lv2":v>0?"lv1":"";
+      cells+='<div class="cal-cell '+lv+(d===t?' is-today':'')+'" title="'+d+': '+v+' cards"></div>';
+    }
+    box.innerHTML=cells;
+  }
+  App.registerView("progress", renderProgress);
+
+  /* ---------------------------------------------------------------
+     STAGE TEST
+     --------------------------------------------------------------- */
+  var STAGE_NAMES={1:"Foundation",2:"Builder",3:"Conversational"};
+  var quiz=null;
+  var PASS=0.8, GATE=0.6;
+
+  function masteredInStage(stage){ var SRS=window.SRS; return C.DECKS.filter(function(d){return d.stage===stage;}).reduce(function(a,d){return a+C.byDeck(d.id).filter(function(c){return SRS.isLearned(c.id);}).length;},0); }
+  function totalInStage(stage){ return C.DECKS.filter(function(d){return d.stage===stage;}).reduce(function(a,d){return a+C.byDeck(d.id).length;},0); }
+  function knownPool(maxStage){ var SRS=window.SRS; return C.CARD_LIST.filter(function(c){ return C.deck(c.deck).stage<=maxStage && SRS.isLearned(c.id); }); }
+
+  function renderTest(el,s){
+    if(quiz){ return renderQuestion(el,s); }
+    var stage=s.profile.stage;
+
+    if(stage>=3){
+      el.innerHTML=head("Test","Stage assessment")+
+        '<div class="card card--accent center stack" style="padding:var(--sp-10) var(--sp-6)">'+
+          '<div class="flash__hanzi" style="font-size:3rem">大师</div>'+
+          '<h3 class="display h3">Top stage reached</h3>'+
+          '<p class="muted">You\'ve unlocked every deck — Foundation, Builder and Conversational. Keep your reviews sharp and take a mastery quiz anytime to test your recall.</p>'+
+          '<button class="btn btn--primary" id="start-mastery">Take a mastery quiz</button>'+
+        '</div>';
+      var sm=el.querySelector("#start-mastery");
+      if(sm) sm.addEventListener("click",function(){ startQuiz(s,3); renderTest(el,s); });
+      return;
+    }
+
+    var mastered=masteredInStage(stage), total=totalInStage(stage);
+    var pct=total?Math.round(mastered/total*100):0;
+    var need=Math.ceil(total*GATE);
+    var eligible=mastered>=need;
+    var nextDecks=C.DECKS.filter(function(d){return d.stage===stage+1;});
+
+    el.innerHTML=head("Test","Stage assessment")+
+      '<div class="card card--notch stack mb-4">'+
+        '<div class="row between"><div class="card__title">Stage '+stage+' · '+STAGE_NAMES[stage]+' test</div>'+
+          (eligible?'<span class="badge badge--success">ready</span>':'<span class="badge badge--warn">keep studying</span>')+'</div>'+
+        '<p class="muted text-sm">Pass a short mixed quiz ('+Math.round(PASS*100)+'%+) to graduate to <b>Stage '+(stage+1)+' · '+STAGE_NAMES[stage+1]+'</b> and unlock '+nextDecks.length+' new decks: '+nextDecks.map(function(d){return d.label.split(" ")[0];}).join(", ")+'.</p>'+
+        '<div><div class="row between" style="margin-bottom:6px"><span class="text-sm muted">Words mastered this stage</span><span class="mono text-sm" style="color:var(--text-100)">'+mastered+' / '+total+'</span></div>'+
+        '<div class="progress'+(eligible?' progress--success':'')+'"><div class="progress__bar" style="width:'+pct+'%"></div></div>'+
+        '<p class="faint text-xs mt-2">'+(eligible?'You\'ve learned enough to attempt the test.':'Master at least '+need+' words ('+Math.round(GATE*100)+'%) to unlock the test — '+(need-mastered)+' to go. Keep doing study sessions.')+'</p></div>'+
+        '<button class="btn btn--primary btn--lg btn--block" id="start-test"'+(eligible?'':' disabled')+'>'+(eligible?'Begin Stage '+stage+' test →':'Test locked')+'</button>'+
+        (eligible?'':'<button class="btn btn--secondary btn--block" data-go="study">Study more</button>')+
+      '</div>'+
+      '<p class="faint text-xs center mono">'+masteredInStage(1)+' foundation · '+(totalInStage(2)?masteredInStage(2)+' builder · ':'')+'words mastered overall: '+window.SRS.learnedCount()+'</p>';
+
+    el.querySelectorAll("[data-go]").forEach(function(b){b.addEventListener("click",function(){App.showSection(b.dataset.go);});});
+    var st=el.querySelector("#start-test");
+    if(st && eligible) st.addEventListener("click",function(){ startQuiz(s,stage); renderTest(el,s); });
+  }
+
+  function startQuiz(s,stage){
+    var pool=knownPool(stage);
+    var n=Math.min(10,pool.length);
+    var items=shuffle(pool.slice()).slice(0,n);
+    var qs=items.map(function(card,idx){
+      var types=["hz2en","en2hz"];
+      if(App.TTS.supported) types.push("listen");
+      var type=types[idx%types.length];
+      return makeQuestion(card,type,pool);
+    });
+    quiz={stage:stage,qs:qs,i:0,correct:0,answered:false};
+  }
+  function makeQuestion(card,type,pool){
+    var distract=shuffle(pool.filter(function(c){return c.en!==card.en;})).slice(0,3);
+    if(distract.length<3){ distract=distract.concat(shuffle(C.CARD_LIST.filter(function(c){return c.en!==card.en;})).slice(0,3-distract.length)); }
+    var opts;
+    if(type==="en2hz"){ opts=shuffle([card].concat(distract).map(function(c){return {label:c.hz,han:true,correct:c.en===card.en};})); }
+    else { opts=shuffle([card].concat(distract).map(function(c){return {label:c.en,han:false,correct:c.en===card.en};})); }
+    return { type:type, card:card, opts:opts };
+  }
+
+  function renderQuestion(el,s){
+    if(quiz.i>=quiz.qs.length) return renderResult(el,s);
+    var q=quiz.qs[quiz.i], card=q.card;
+    var prompt;
+    if(q.type==="hz2en") prompt='<div class="flash__hanzi" style="font-size:4.5rem">'+lib.escapeHtml(card.hz)+'</div><p class="muted text-sm mt-2">What does this mean?</p>';
+    else if(q.type==="en2hz") prompt='<div class="flash__en" style="font-size:var(--fs-2xl)">'+lib.escapeHtml(card.en)+'</div><p class="muted text-sm mt-2">Pick the character(s).</p>';
+    else prompt='<button class="tts-btn" id="q-play" style="font-size:var(--fs-md);padding:var(--sp-4) var(--sp-6)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg> Play audio</button><p class="muted text-sm mt-2">What did you hear?</p>';
+
+    el.innerHTML=head("Test","Question "+(quiz.i+1)+" of "+quiz.qs.length)+
+      '<div class="progress mb-4"><div class="progress__bar" style="width:'+Math.round(quiz.i/quiz.qs.length*100)+'%"></div></div>'+
+      '<div class="flash"><div class="flash__card" style="min-height:200px">'+prompt+'</div></div>'+
+      '<div class="grid" style="gap:var(--sp-2);margin-top:var(--sp-4)" id="q-opts">'+q.opts.map(function(o,i){
+        return '<button class="opt'+(o.han?' center':'')+'" data-i="'+i+'" data-correct="'+(o.correct?1:0)+'">'+(o.han?'<span class="han" style="font-size:var(--fs-2xl)">':'')+lib.escapeHtml(o.label)+(o.han?'</span>':'')+'</button>';
+      }).join("")+'</div>'+
+      '<div id="q-feedback" style="min-height:30px;margin-top:var(--sp-3)"></div>';
+
+    if(q.type==="listen"){ var pb=el.querySelector("#q-play"); if(pb){ pb.addEventListener("click",function(){App.TTS.speak(card.hz);}); setTimeout(function(){App.TTS.speak(card.hz);},250);} }
+
+    var answered=false;
+    el.querySelectorAll("#q-opts .opt").forEach(function(b){
+      b.addEventListener("click",function(){
+        if(answered) return; answered=true;
+        var correct=b.dataset.correct==="1"; if(correct) quiz.correct++;
+        el.querySelectorAll("#q-opts .opt").forEach(function(x){ x.disabled=true; if(x.dataset.correct==="1") x.classList.add("is-correct"); else if(x===b) x.classList.add("is-wrong"); });
+        el.querySelector("#q-feedback").innerHTML=
+          '<div class="row between wrap"><span class="text-sm">'+(correct?'<span style="color:var(--success)">✓ Correct</span>':'<span style="color:var(--danger)">✗</span>')+
+          ' <span class="han" style="font-size:var(--fs-lg)">'+lib.escapeHtml(card.hz)+'</span> <span class="mono">'+lib.pinyinHTML(card.py,card.tone)+'</span> · '+lib.escapeHtml(card.en)+'</span>'+
+          '<button class="btn btn--primary btn--sm" id="q-next">'+(quiz.i+1>=quiz.qs.length?'See result':'Next')+' →</button></div>';
+        el.querySelector("#q-next").addEventListener("click",function(){ quiz.i++; renderQuestion(el,s); });
+      });
+    });
+  }
+
+  function renderResult(el,s){
+    var pct=Math.round(quiz.correct/quiz.qs.length*100);
+    var passed=pct>=PASS*100;
+    var stage=quiz.stage, isMastery=stage>=3;
+    s.quizzes.push({dateISO:lib.iso(),score:quiz.correct,total:quiz.qs.length,stage:stage,passed:passed});
+
+    var promoted=false;
+    if(passed && !isMastery && s.profile.stage===stage){
+      s.profile.stage=stage+1;
+      promoted=true;
+    }
+    App.saveState();
+
+    var qn=quiz.qs.length, cc=quiz.correct;
+    quiz=null;
+
+    el.innerHTML=head("Test","Result")+
+      '<div class="card '+(passed?'card--accent':'')+' center stack" style="padding:var(--sp-10) var(--sp-6)">'+
+        '<div class="flash__hanzi" style="font-size:3rem">'+(passed?'通过':'加油')+'</div>'+
+        '<h3 class="display h3">'+(passed?(promoted?'Stage cleared!':'Passed'):'Not yet — keep going')+'</h3>'+
+        '<div class="stat__value" style="font-size:var(--fs-4xl);color:'+(passed?'var(--success)':'var(--warn)')+'">'+pct+'%</div>'+
+        '<p class="muted">You got '+cc+' of '+qn+' right.</p>'+
+        (promoted
+          ? '<p style="color:var(--success)">🎉 Stage '+(s.profile.stage)+' · '+STAGE_NAMES[s.profile.stage]+' unlocked! New decks are now available in your Library.</p><button class="btn btn--primary" data-go="decks">See new decks</button>'
+          : passed
+            ? '<button class="btn btn--primary" data-go="dashboard">Back home</button>'
+            : '<p class="muted text-sm">You need '+Math.round(PASS*100)+'% to advance. A few more study sessions will get you there.</p><button class="btn btn--primary" data-go="study">Study more</button>')+
+      '</div>';
+    el.querySelectorAll("[data-go]").forEach(function(b){b.addEventListener("click",function(){App.showSection(b.dataset.go);});});
+    if(promoted) App.toast("Stage "+s.profile.stage+" unlocked! 恭喜!","success",4500);
+  }
+
+  function head(title,eyebrow){ return '<div class="page-head"><div class="eyebrow">'+eyebrow+'</div><h1 class="display h2">'+title+'</h1></div>'; }
+  function shuffle(a){ for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;} return a; }
+
+  App.registerView("test", renderTest);
+})();
+</script>
+
+<!-- ===== PART 7 · CHARACTER EXPLANATIONS (READING) ===== -->
+<script>
+(function(){
+  "use strict";
+  var App=window.App, C=window.CONTENT, lib=App.lib;
+  var esc=lib.escapeHtml;
+
+  /* Per-character data: { p:pinyin, t:tone(for colour), m:meaning, b:breakdown/memory hook } */
+  var CHARS = {
+    "一":{p:"yī",t:1,m:"one",b:"A single horizontal stroke — one. Build up: 二 (two), 三 (three)."},
+    "二":{p:"èr",t:4,m:"two",b:"Two stacked horizontal lines = two."},
+    "三":{p:"sān",t:1,m:"three",b:"Three stacked horizontal lines = three."},
+    "四":{p:"sì",t:4,m:"four",b:"A box with little legs inside — memorise the shape for four."},
+    "五":{p:"wǔ",t:3,m:"five",b:"A crossed shape between two lines — five."},
+    "六":{p:"liù",t:4,m:"six",b:"A little lid sitting over 八 — six."},
+    "七":{p:"qī",t:1,m:"seven",b:"A single hooked stroke — seven."},
+    "八":{p:"bā",t:1,m:"eight",b:"Two strokes splitting apart — eight (think of something divided)."},
+    "九":{p:"jiǔ",t:3,m:"nine",b:"A bent hooking stroke — nine."},
+    "十":{p:"shí",t:2,m:"ten",b:"A simple cross of two strokes — ten."},
+    "百":{p:"bǎi",t:3,m:"hundred",b:"一 (one) sitting over 白 (white): one full set of 100 — hundred."},
+    "零":{p:"líng",t:2,m:"zero",b:"雨 (rain) on top + 令: tiny scattered drops — zero / a fraction."},
+    "上":{p:"shàng",t:4,m:"up · above · on",b:"A mark resting above a baseline — up / above. Used for getting on (上车) too."},
+    "下":{p:"xià",t:4,m:"down · below · under",b:"A mark hanging below a baseline — down / below."},
+    "中":{p:"zhōng",t:1,m:"middle · centre · China",b:"A line drawn through the centre of a box — middle. 中国 = the Middle Kingdom."},
+    "不":{p:"bù",t:4,m:"not · no",b:"The all-purpose negative. Before a 4th-tone word it shifts to bú (不客气)."},
+    "没":{p:"méi",t:2,m:"not have · (negate 有)",b:"氵 (water radical) + 殳. The negative used with 有: 没有 = don't have."},
+    "个":{p:"gè",t:4,m:"(general measure word)",b:"人 (person) over a vertical stroke — the catch-all counter: 三个人 (three people)."},
+    "为":{p:"wèi",t:4,m:"for · because",b:"Means for / because. Appears in 为什么 = why (lit. 'for-what')."},
+    "么":{p:"me",t:0,m:"(suffix in question words)",b:"A light neutral-tone ending: 什么 (what), 怎么 (how)."},
+    "也":{p:"yě",t:3,m:"also · too",b:"Sits before the verb: 我也是 = me too."},
+    "习":{p:"xí",t:2,m:"to practise · study",b:"From the old 習 (feathers = practising flight). Pairs in 学习 = to study."},
+    "买":{p:"mǎi",t:3,m:"to buy",b:"买 (buy) brings things in; its mirror 卖 (sell, with 十 on top) sends them out."},
+    "了":{p:"le",t:0,m:"(completed-action particle)",b:"A small hooked grammar word marking that an action is done: 我吃了 = I've eaten."},
+    "京":{p:"jīng",t:1,m:"capital",b:"A tall building/tower shape. 北京 (Běijīng) = 'northern capital'."},
+    "亮":{p:"liàng",t:4,m:"bright",b:"京 on top giving the sound; means bright / light. 漂亮 = pretty."},
+    "人":{p:"rén",t:2,m:"person",b:"A picture of a person standing on two legs. The radical 亻 (left side) means 'person'."},
+    "什":{p:"shén",t:2,m:"what (in 什么)",b:"亻 (person) + 十. Only really seen in 什么 = what."},
+    "今":{p:"jīn",t:1,m:"now · this (day)",b:"A roof over a marker — 'the present'. 今天 = today."},
+    "他":{p:"tā",t:1,m:"he · him",b:"亻 (person) + 也 → 'that person' = he."},
+    "她":{p:"tā",t:1,m:"she · her",b:"女 (woman) + 也 → 'that woman' = she. Same sound as 他."},
+    "们":{p:"men",t:0,m:"(plural suffix for people)",b:"亻 (person) + 门 (gate). Makes pronouns plural: 我们, 你们, 他们."},
+    "会":{p:"huì",t:4,m:"can · will · to meet",b:"Means 'able to / will'. Also 'meeting'. 我会说 = I can speak."},
+    "作":{p:"zuò",t:4,m:"to do · make · work",b:"亻 (person) + 乍. A person at work. 工作 = job."},
+    "你":{p:"nǐ",t:3,m:"you",b:"亻 (person) + 尔 → a person addressed as 'you'."},
+    "您":{p:"nín",t:2,m:"you (polite)",b:"你 (you) with 心 (heart) added underneath — 'you' said with respect."},
+    "做":{p:"zuò",t:4,m:"to do · make",b:"亻 (person) + 故 → to do or make something."},
+    "儿":{p:"ér",t:2,m:"child · son · -r ending",b:"A child shown with legs. Also the erhua '-r' tag: 哪儿 (nǎr), 这儿 (zhèr)."},
+    "关":{p:"guān",t:1,m:"to close · relation",b:"In 没关系 = 'no relation' = it doesn't matter / no problem."},
+    "兴":{p:"xìng",t:4,m:"mood · interest",b:"Carries the sense of spirits/mood. 高兴 (gāoxìng) = happy (high spirits)."},
+    "再":{p:"zài",t:4,m:"again",b:"Means 'once more'. 再见 = 'see (you) again' = goodbye."},
+    "写":{p:"xiě",t:3,m:"to write",b:"A cover over 与. The 'write' verb: 写字 = to write characters."},
+    "冷":{p:"lěng",t:3,m:"cold",b:"冫 (the two-dot 'ice' radical) + 令 → ice = cold."},
+    "几":{p:"jǐ",t:3,m:"how many (small)",b:"A little bracket shape; asks 'how many?' for small counts: 几点 (what time)."},
+    "分":{p:"fēn",t:1,m:"minute · to divide",b:"八 (split) over 刀 (knife) → to divide. Also a 'minute' of time."},
+    "北":{p:"běi",t:3,m:"north",b:"Two people standing back-to-back → north. 北京 = northern capital."},
+    "医":{p:"yī",t:1,m:"medicine · doctor",b:"An arrow tucked inside a box (treating a wound). 医院 = hospital."},
+    "单":{p:"dān",t:1,m:"single · bill",b:"Means single / a list. 买单 = pay the bill."},
+    "厕":{p:"cè",t:4,m:"toilet",b:"厂 (cliff/shelter radical) framing the rest. 厕所 = toilet."},
+    "所":{p:"suǒ",t:3,m:"place · (particle)",b:"Means 'place'. 厕所 = toilet (literally 'toilet place')."},
+    "去":{p:"qù",t:4,m:"to go",b:"土 (earth) over 厶 → setting off across the land = to go."},
+    "友":{p:"yǒu",t:3,m:"friend",b:"A reaching hand offering help → friend. 朋友 = friend."},
+    "叫":{p:"jiào",t:4,m:"to call · be named",b:"口 (mouth) + 丩 → the mouth calls out a name: 我叫… = I'm called…"},
+    "吃":{p:"chī",t:1,m:"to eat",b:"口 (mouth) + 乞 → the mouth takes food in = to eat."},
+    "名":{p:"míng",t:2,m:"name",b:"夕 (evening) + 口 (mouth): calling out in the dark to identify someone → name. 名字 = name."},
+    "吗":{p:"ma",t:0,m:"(yes/no question particle)",b:"口 (mouth) + 马 (horse, lending the sound 'ma'). Tag it on to make a yes/no question: 你好吗?"},
+    "听":{p:"tīng",t:1,m:"to listen",b:"口 (mouth) + 斤. The taking-in-sound verb = to listen."},
+    "呢":{p:"ne",t:0,m:"(follow-up question particle)",b:"口 (mouth) + 尼. A soft 'and you?' ending: 你呢?"},
+    "和":{p:"hé",t:2,m:"and · with",b:"禾 (grain) + 口 (mouth) → 'and / with': 我和你 = you and I."},
+    "咖":{p:"kā",t:1,m:"(sound in 咖啡)",b:"口 (mouth) + 加 (sound 'jiā→ka'). Purely phonetic: 咖啡 = coffee."},
+    "啡":{p:"fēi",t:1,m:"(sound in 咖啡)",b:"口 (mouth) + 非 (sound 'fēi'). Purely phonetic: 咖啡 = coffee."},
+    "哥":{p:"gē",t:1,m:"older brother",b:"Two 可 stacked. 哥哥 = older brother."},
+    "哪":{p:"nǎ",t:3,m:"which · where",b:"口 (mouth) + 那 (that) → asking 'which / where': 哪儿 = where."},
+    "商":{p:"shāng",t:1,m:"commerce · trade",b:"Means business/trade. 商店 = shop / store."},
+    "喜":{p:"xǐ",t:3,m:"to like · joy",b:"Carries 'joy / delight'. 喜欢 = to like."},
+    "喝":{p:"hē",t:1,m:"to drink",b:"口 (mouth) + 曷 → the mouth drinks."},
+    "欢":{p:"huān",t:1,m:"joy · merry",b:"又 + 欠. Means joy. 欢迎 = welcome; 喜欢 = to like."},
+    "国":{p:"guó",t:2,m:"country",b:"囗 (border) enclosing 玉 (jade): a bordered land holding treasure → country. 中国 = China."},
+    "在":{p:"zài",t:4,m:"at · in · to be located",b:"土 (earth) inside the frame — locating something: 我在家 = I'm at home."},
+    "多":{p:"duō",t:1,m:"many · much",b:"Two 夕 (evenings) piled up → many, much. 多少 = how much."},
+    "大":{p:"dà",t:4,m:"big",b:"A person (大 = 人 with arms thrown wide) → big."},
+    "天":{p:"tiān",t:1,m:"day · sky",b:"一 (a line) above 大 (big person): the great expanse overhead → sky / day. 今天 = today."},
+    "太":{p:"tài",t:4,m:"too (excessively)",b:"大 (big) with an extra dot → 'too big' = too / overly. 太好了 = great!"},
+    "女":{p:"nǚ",t:3,m:"woman · female",b:"A picture of a kneeling woman. As a left-side radical it flags female words: 妈, 姐, 好."},
+    "好":{p:"hǎo",t:3,m:"good",b:"女 (woman) + 子 (child): a mother with her child → good. The 'good' in 你好."},
+    "妈":{p:"mā",t:1,m:"mom",b:"女 (woman) for meaning + 马 (horse) for the sound 'ma' → mother. 妈妈 = mom."},
+    "妹":{p:"mèi",t:4,m:"younger sister",b:"女 (woman) + 未 (not-yet, i.e. younger) → younger sister. 妹妹."},
+    "姐":{p:"jiě",t:3,m:"older sister",b:"女 (woman) + 且 → older sister. 姐姐."},
+    "子":{p:"zǐ",t:3,m:"child · (noun suffix)",b:"A baby with outstretched arms. Often a light suffix: 名字, 儿子, 孩子."},
+    "字":{p:"zì",t:4,m:"character · written word",b:"宀 (roof) over 子 (child): characters 'born' and raised under a roof → written words. 汉字 = Chinese characters."},
+    "学":{p:"xué",t:2,m:"to study · learn",b:"A child (子) under a roof gaining knowledge → to learn. 学习, 学校, 学生."},
+    "孩":{p:"hái",t:2,m:"child",b:"子 (child) + 亥 (sound) → child. 孩子."},
+    "安":{p:"ān",t:1,m:"peace · safe",b:"宀 (roof) over 女 (woman): a woman safe at home → peace. 晚安 = good night."},
+    "客":{p:"kè",t:4,m:"guest",b:"宀 (roof) + 各 → a guest under your roof. 不客气 = 'don't be a guest' = you're welcome."},
+    "家":{p:"jiā",t:1,m:"home · family",b:"宀 (roof) over 豕 (pig): a home kept livestock indoors → home / family. 我家 = my family."},
+    "对":{p:"duì",t:4,m:"correct · toward",b:"Means 'right / correct', also 'facing'. 对不起 = sorry (lit. 'unable to face you')."},
+    "小":{p:"xiǎo",t:3,m:"small",b:"Three little strokes shrinking inward → small."},
+    "少":{p:"shǎo",t:3,m:"few · little",b:"小 (small) with one extra slash → few / little. 多少 = how much."},
+    "工":{p:"gōng",t:1,m:"work · labour",b:"A carpenter's ruler/tool shape → work. 工作 = job."},
+    "师":{p:"shī",t:1,m:"teacher · master",b:"Means master / expert. 老师 = teacher."},
+    "干":{p:"gān",t:1,m:"to do · dry",b:"A simple cross-shape. 干杯 = 'dry the cup' = cheers!"},
+    "年":{p:"nián",t:2,m:"year",b:"Originally a person carrying the grain harvest — one harvest cycle = a year."},
+    "店":{p:"diàn",t:4,m:"shop · store",b:"广 (a shelter/roof) + 占 → a roofed place of business. 商店 = shop, 饭店 = restaurant."},
+    "弟":{p:"dì",t:4,m:"younger brother",b:"弟弟 = younger brother."},
+    "很":{p:"hěn",t:3,m:"very",b:"彳 (a 'step' radical) + 艮. Grammar word meaning 'very', placed before adjectives: 很好."},
+    "忙":{p:"máng",t:2,m:"busy",b:"忄 (heart radical) + 亡 → a heart that's racing/lost → busy."},
+    "怎":{p:"zěn",t:3,m:"how",b:"乍 over 心 (heart). 怎么 = how / in what way."},
+    "想":{p:"xiǎng",t:3,m:"to want · think",b:"相 over 心 (heart): thinking with the heart → to want / to think. 我想去 = I want to go."},
+    "慢":{p:"màn",t:4,m:"slow",b:"忄 (heart radical) + 曼 → take it slow. 请慢一点 = a bit slower please."},
+    "懂":{p:"dǒng",t:3,m:"to understand",b:"忄 (heart radical) + 董 → the heart grasps it → understand. 我不懂 = I don't understand."},
+    "我":{p:"wǒ",t:3,m:"I · me",b:"Originally a hand gripping a weapon (defending oneself). Now simply 'I / me'."},
+    "日":{p:"rì",t:4,m:"sun · day",b:"A picture of the sun with a line inside → sun / day. A very common radical for time words."},
+    "早":{p:"zǎo",t:3,m:"early · morning",b:"日 (sun) over 十: the sun already up → early / morning. 早上 = morning."},
+    "明":{p:"míng",t:2,m:"bright · next",b:"日 (sun) + 月 (moon) together → bright. 明天 = 'the next day' = tomorrow."},
+    "星":{p:"xīng",t:1,m:"star",b:"日 (sun) + 生 (sound). 星期 = week."},
+    "昨":{p:"zuó",t:2,m:"yesterday",b:"日 (sun/day) + 乍 → a day gone. 昨天 = yesterday."},
+    "是":{p:"shì",t:4,m:"to be (is · are · am)",b:"日 (sun) over 正 (correct). The linking verb: 我是学生 = I am a student."},
+    "晚":{p:"wǎn",t:3,m:"late · evening",b:"日 (sun) + 免 → the late part of the day. 晚上 = evening, 晚安 = good night."},
+    "月":{p:"yuè",t:4,m:"moon · month",b:"A picture of a crescent moon → moon; also a calendar 'month'. 一月 = January."},
+    "有":{p:"yǒu",t:3,m:"to have · there is",b:"A hand over 月 (here 'meat'): holding meat → to have / possess. 我有 = I have."},
+    "朋":{p:"péng",t:2,m:"friend",b:"Two 月 side by side (like two strings of shells) → companions. 朋友 = friend."},
+    "期":{p:"qī",t:1,m:"period · term",b:"其 + 月 (moon/time) → a span of time. 星期 = week."},
+    "条":{p:"tiáo",t:2,m:"(measure word) · strip",b:"Counts long thin things. 面条 = noodles (long strips)."},
+    "来":{p:"lái",t:2,m:"to come",b:"Originally a wheat plant; borrowed for the sound to mean 'to come'."},
+    "杯":{p:"bēi",t:1,m:"cup · glass",b:"木 (wood) + 不 → a wooden cup. 干杯 = cheers!"},
+    "果":{p:"guǒ",t:3,m:"fruit · result",b:"A tree (木) with fruit on top → fruit. 水果 = fruit, 苹果 = apple."},
+    "校":{p:"xiào",t:4,m:"school",b:"木 (wood) + 交 → 学校 = school."},
+    "气":{p:"qì",t:4,m:"air · energy · spirit",b:"A picture of rising vapour → air / breath / spirit. 不客气, 天气 (weather)."},
+    "水":{p:"shuǐ",t:3,m:"water",b:"A picture of a flowing stream → water. As a left radical it shrinks to 氵 (没, 漂)."},
+    "漂":{p:"piào",t:4,m:"(in 漂亮) pretty",b:"氵 (water) + 票. 漂亮 = pretty / beautiful."},
+    "点":{p:"diǎn",t:3,m:"dot · o'clock",b:"灬 (four fire-dots) underneath. A dot/point; also 'o'clock': 八点 = 8 o'clock."},
+    "热":{p:"rè",t:4,m:"hot",b:"灬 (the 'fire' dots) at the bottom → heat → hot."},
+    "爱":{p:"ài",t:4,m:"to love",b:"Historically held 心 (heart) in the middle → to love. 我爱你 = I love you."},
+    "爸":{p:"bà",t:4,m:"dad",b:"父 (father) on top + 巴 (sound 'ba') → father. 爸爸 = dad."},
+    "现":{p:"xiàn",t:4,m:"now · to appear",b:"王 (jade) + 见 (see) → what appears now. 现在 = now."},
+    "生":{p:"shēng",t:1,m:"to be born · life · raw",b:"A sprout pushing up from the earth → life / birth. 学生 = student (one being 'grown')."},
+    "的":{p:"de",t:0,m:"(possessive particle)",b:"白 (white) + 勺. The single most common word in Chinese — links possession: 我的 = my, 你的 = your."},
+    "看":{p:"kàn",t:4,m:"to look · watch · read",b:"手 (hand) over 目 (eye): a hand shading the eyes to look out → to see / watch / read."},
+    "米":{p:"mǐ",t:3,m:"rice (grain)",b:"A picture of rice grains. 米饭 = cooked rice."},
+    "系":{p:"xì",t:4,m:"system · relation",b:"糸 (silk thread) → connection. 没关系 = 'no connection' = it doesn't matter."},
+    "累":{p:"lèi",t:4,m:"tired",b:"田 (field) over 糸 (thread): piled-up toil → tired."},
+    "老":{p:"lǎo",t:3,m:"old · (respectful prefix)",b:"A picture of an elder with a cane. As a polite prefix: 老师 = teacher."},
+    "英":{p:"yīng",t:1,m:"hero · England",b:"艹 (grass) on top + 央 (sound). 英语 = English, 英国 = Britain."},
+    "苹":{p:"píng",t:2,m:"(in 苹果)",b:"艹 (plant) + 平 (sound 'píng'). 苹果 = apple."},
+    "茶":{p:"chá",t:2,m:"tea",b:"艹 (plant) over 人 over 木 (tree): the tea bush → tea."},
+    "菜":{p:"cài",t:4,m:"dish · vegetable",b:"艹 (plant) + 采 (to pick): picked greens → vegetable / a cooked dish."},
+    "蛋":{p:"dàn",t:4,m:"egg",b:"疋 over 虫 (creature) → an egg. 鸡蛋 = egg."},
+    "要":{p:"yào",t:4,m:"to want · will · need",b:"西 over 女. A core verb: 我要这个 = I want this."},
+    "见":{p:"jiàn",t:4,m:"to see · meet",b:"目 (eye) on a person's legs: an eye out and about → to see / meet. 再见, 见面."},
+    "认":{p:"rèn",t:4,m:"to recognise",b:"讠 (the 'speech' radical) + 人. 认识 = to know / be acquainted with."},
+    "识":{p:"shí",t:2,m:"to know · recognise",b:"讠 (speech radical) + 只. 认识 = to know someone."},
+    "语":{p:"yǔ",t:3,m:"language · speech",b:"讠 (speech radical) + 吾 (I). 英语 = English, 语言 = language."},
+    "说":{p:"shuō",t:1,m:"to speak · say",b:"讠 (speech radical) + 兑 → to talk. 说话 = to speak, 我会说 = I can speak."},
+    "请":{p:"qǐng",t:3,m:"please · to invite",b:"讠 (speech radical) + 青 → a polite request. 请坐 = please sit, 请问 = may I ask."},
+    "读":{p:"dú",t:2,m:"to read (aloud)",b:"讠 (speech radical) + 卖 → speaking the words → to read aloud."},
+    "谁":{p:"shéi",t:2,m:"who",b:"讠 (speech radical) + 隹 (bird) → asking 'who?'. 他是谁?"},
+    "谢":{p:"xiè",t:4,m:"to thank",b:"讠 (speech radical) + 射 → words of thanks. 谢谢 = thank you."},
+    "起":{p:"qǐ",t:3,m:"to rise · up",b:"走 (walk) + 己 → to get up / rise. 对不起 = sorry."},
+    "迎":{p:"yíng",t:2,m:"to welcome",b:"辶 (the 'movement' radical) + 卬 → going out to greet → welcome. 欢迎."},
+    "这":{p:"zhè",t:4,m:"this",b:"辶 (movement radical) + 文 → 'this'. 这个 = this one. Pairs with 那 (that)."},
+    "遍":{p:"biàn",t:4,m:"(a time · round)",b:"辶 (movement radical) + 扁 → a full pass through. 再说一遍 = say it once more."},
+    "那":{p:"nà",t:4,m:"that",b:"'That' — 那个 = that one. The far-pointing partner of 这 (this)."},
+    "都":{p:"dōu",t:1,m:"all · both",b:"Placed after the subject for 'all / both': 我们都是… = we are all…"},
+    "里":{p:"lǐ",t:3,m:"inside · in",b:"田 (field) over 土 (earth): the space within → inside. 家里 = inside the home."},
+    "钱":{p:"qián",t:2,m:"money",b:"钅 (the 'metal/gold' radical) + 戋 → metal = coins → money. 多少钱 = how much?"},
+    "问":{p:"wèn",t:4,m:"to ask",b:"门 (door) + 口 (mouth): a mouth at the doorway asking → to ask. 请问 = may I ask."},
+    "院":{p:"yuàn",t:4,m:"courtyard · institution",b:"阝 (a mound/wall) + 完 → a walled compound. 医院 = hospital."},
+    "面":{p:"miàn",t:4,m:"face · surface · noodles",b:"A picture of a face. Also 面条 = noodles, 见面 = to meet (face to face)."},
+    "饭":{p:"fàn",t:4,m:"rice · meal",b:"饣 (the 'food' radical) + 反 → cooked food. 米饭 = rice, 饭店 = restaurant."},
+    "高":{p:"gāo",t:1,m:"tall · high",b:"A picture of a tall tower → tall / high. 高兴 = happy (high spirits)."},
+    "鸡":{p:"jī",t:1,m:"chicken",b:"又 + 鸟 (bird) → a chicken. 鸡蛋 = (chicken) egg."}
+  };
+
+  /* ---- lib helpers (added to App.lib so other views can reuse) ---- */
+  lib.rubyHTML = function(hz, py, tone, small){
+    var chars = Array.from(String(hz||""));
+    var cls = small ? " ruby--sm" : "";
+    if(py && tone && chars.length===py.length){
+      return '<div class="ruby'+cls+'">'+chars.map(function(ch,i){
+        var t=(tone[i]!=null?tone[i]:0);
+        return '<div class="ruby__cell"><div class="ruby__py t'+t+'">'+esc(py[i])+'</div><div class="ruby__hz">'+esc(ch)+'</div></div>';
+      }).join("")+'</div>';
+    }
+    var pyrow = py ? lib.pinyinHTML(py,tone) : "";
+    return '<div class="ruby'+cls+'"><div class="ruby__cell">'+(pyrow?'<div class="ruby__py">'+pyrow+'</div>':'')+'<div class="ruby__hz">'+esc(hz)+'</div></div></div>';
+  };
+
+  function uniqueChars(hz){
+    var seen={}, out=[];
+    Array.from(String(hz||"")).forEach(function(ch){
+      if(ch>="\u4e00" && ch<="\u9fff" && CHARS[ch] && !seen[ch]){ seen[ch]=1; out.push(ch); }
+    });
+    return out;
+  }
+  lib.charCard = function(hz, title){
+    var keys=uniqueChars(hz); if(!keys.length) return "";
+    var rows=keys.map(function(ch){
+      var d=CHARS[ch];
+      return '<div class="cbreak"><div class="cbreak__hz t'+d.t+'" data-openchar="'+esc(ch)+'" style="cursor:pointer" title="Open character">'+esc(ch)+'</div>'+
+        '<div class="cbreak__body"><div class="cbreak__top"><b class="t'+d.t+'">'+esc(d.p)+'</b>'+esc(d.m)+'</div>'+
+        '<div class="cbreak__hook">'+esc(d.b)+'</div></div></div>';
+    }).join("");
+    return '<div class="card cbreak-card mt-4"><div class="cbreak-card__head">'+
+      '<svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>'+
+      esc(title||"How to read it")+' · character by character</div>'+rows+'</div>';
+  };
+  window.CHARS = CHARS;
+
+  /* ---- READ view ---- */
+  function charOrder(){
+    var seen={}, out=[];
+    C.CARD_LIST.forEach(function(card){
+      Array.from(card.hz).forEach(function(ch){ if(CHARS[ch] && !seen[ch]){ seen[ch]=1; out.push(ch); } });
+    });
+    /* include any CHARS not encountered (shouldn't happen) at end */
+    Object.keys(CHARS).forEach(function(ch){ if(!seen[ch]){ seen[ch]=1; out.push(ch); } });
+    return out;
+  }
+  function stripTone(s){ try{ return s.normalize("NFD").replace(/[\u0300-\u036f]/g,""); }catch(e){ return s; } }
+
+  function tile(ch){
+    var d=CHARS[ch];
+    return '<button class="char-tile" data-ch="'+ch+'" data-py="'+esc(stripTone(d.p).toLowerCase())+'" data-m="'+esc(d.m.toLowerCase())+'">'+
+      '<div class="char-tile__hz t'+d.t+'">'+ch+'</div>'+
+      '<div class="char-tile__py t'+d.t+'">'+esc(d.p)+'</div>'+
+      '<div class="char-tile__m">'+esc(d.m)+'</div></button>';
+  }
+
+  function renderRead(el,s){
+    var order=charOrder();
+    el.innerHTML=
+      '<div class="page-head"><div class="eyebrow">汉字 · Characters</div><h1 class="display h2">Read</h1></div>'+
+      '<div class="card card--glass read-intro">'+
+        '<span class="icon-pill icon-pill--gold han" style="font-size:20px;width:44px;height:44px">字</span>'+
+        '<p class="muted text-sm" style="margin:0">Chinese is written with <b>characters</b> (汉字 hànzì), not letters. Each character is one syllable with its own meaning, and most are built from a <b style="color:var(--secondary)">radical</b> (a clue to the meaning) plus a part that hints at the sound. Learn the pieces and reading gets far easier. Tap any character below for its breakdown and the words it appears in.</p>'+
+      '</div>'+
+      '<input class="search-input mb-4" id="read-search" type="search" placeholder="Search by character, pinyin or meaning…" autocomplete="off" />'+
+      '<div class="char-grid" id="char-grid">'+order.map(tile).join("")+'</div>'+
+      '<p class="faint text-xs center mt-6 mono" id="read-count">'+order.length+' characters · all from your decks</p>';
+
+    el.querySelectorAll(".char-tile").forEach(function(t){ t.addEventListener("click",function(){ openChar(t.dataset.ch); }); });
+    var si=el.querySelector("#read-search");
+    si.addEventListener("input",function(){
+      var q=si.value.trim().toLowerCase(), qn=stripTone(q), shown=0;
+      el.querySelectorAll(".char-tile").forEach(function(t){
+        var hit = !q || t.dataset.ch===q || t.dataset.py.indexOf(qn)>=0 || t.dataset.m.indexOf(q)>=0;
+        t.style.display=hit?"":"none"; if(hit) shown++;
+      });
+      el.querySelector("#read-count").textContent=shown+" character"+(shown===1?"":"s")+(q?" matching":"")+" · all from your decks";
+    });
+  }
+
+  function ensureCharModal(){
+    var m=document.getElementById("modal-char"); if(m) return m;
+    m=document.createElement("div"); m.className="modal"; m.id="modal-char"; m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true");
+    m.innerHTML='<div class="modal__backdrop" data-close></div><div class="modal__dialog" id="char-modal-body"></div>';
+    document.body.appendChild(m);
+    m.addEventListener("click",function(e){ if(e.target.closest("[data-close]")) App.closeModal("modal-char"); });
+    return m;
+  }
+  function openChar(ch){
+    var d=CHARS[ch]; if(!d) return;
+    var words=C.CARD_LIST.filter(function(c){ return Array.from(c.hz).indexOf(ch)>=0; }).slice(0,12);
+    var dlg=ensureCharModal().querySelector("#char-modal-body");
+    dlg.innerHTML=
+      '<div class="modal__head"><div><div class="eyebrow">Character</div><div class="char-detail__hz t'+d.t+'">'+esc(ch)+'</div></div>'+
+        '<button class="modal__close" data-close aria-label="Close"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>'+
+      '<div class="char-detail__py t'+d.t+'">'+esc(d.p)+'</div>'+
+      '<p class="center mt-2" style="font-size:var(--fs-lg);color:var(--text-100);font-weight:600">'+esc(d.m)+'</p>'+
+      (App.TTS.supported?'<div class="center mt-4"><button class="tts-btn" id="char-say"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg> Hear it</button></div>':'')+
+      '<div class="set-sec mt-4"><div class="set-sec__label">Why it looks like this</div><p class="text-sm" style="color:var(--text-200);margin:0">'+esc(d.b)+'</p></div>'+
+      (words.length?'<div class="set-sec mt-4"><div class="set-sec__label">Appears in '+words.length+' word'+(words.length===1?"":"s")+'</div>'+
+        '<div class="char-words">'+words.map(function(c){
+          return '<div class="char-word" data-say="'+esc(c.hz)+'"><span class="cw-hz">'+esc(c.hz)+'</span><div><div class="mono text-xs '+'">'+lib.pinyinHTML(c.py,c.tone)+'</div><div class="cw-en">'+esc(c.en)+'</div></div></div>';
+        }).join("")+'</div></div>':'')+
+      '<div class="modal__foot"><button class="btn btn--primary" data-close>Got it</button></div>';
+
+    var say=dlg.querySelector("#char-say"); if(say) say.addEventListener("click",function(){ App.TTS.speak(ch); });
+    if(App.TTS.supported) dlg.querySelectorAll("[data-say]").forEach(function(w){ w.addEventListener("click",function(){ App.TTS.speak(w.dataset.say); }); });
+    App.openModal("modal-char");
+  }
+
+  App.openChar = openChar;   /* let other views deep-link to a character */
+  document.addEventListener("click",function(e){ var t=e.target.closest("[data-openchar]"); if(t) openChar(t.getAttribute("data-openchar")); });
+  App.registerView("read", renderRead);
+})();
+</script>
+
+</body>
+</html>
