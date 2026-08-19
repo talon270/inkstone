@@ -15,6 +15,11 @@ Open `inkstone.html` directly — `file://` works, no build step, no server.
 build the Progress view's graphs use). Hosted copy:
 **https://talon270.github.io/inkstone/**
 
+The hosted copy installs — Chrome/Edge will offer "Install," Safari on iOS
+uses Share → Add to Home Screen — and works with no connection afterward.
+`sw.js` precaches the whole app on first visit; `file://` skips this
+entirely (no secure context for a service worker) and just runs as before.
+
 ## Views
 
 | View | What it does |
@@ -49,8 +54,10 @@ green/red regardless of which of the four palettes (Cinnabar, Jade, Azure,
 Imperial) is active — never reused from the theme's own accent color.
 
 **Nothing after the first load needs the internet.** Chart.js is vendored
-locally rather than pulled from a CDN; if a network call fails mid-session,
-nothing the app already rendered breaks.
+locally rather than pulled from a CDN, and the hosted copy precaches the
+whole app shell in a service worker — verified by registering it, cutting
+the network entirely, and reloading: same title, same app, Chart.js still
+defined, zero console errors.
 
 ## What's assumed vs. what's solid
 

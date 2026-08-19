@@ -8,6 +8,15 @@
 <title>INKSTONE · Mandarin Learning OS</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23c1272d'/%3E%3Ctext x='12' y='17' font-size='14' text-anchor='middle' fill='%23f5e6c8' font-family='serif'%3E%E5%AD%97%3C/text%3E%3C/svg%3E" />
 
+<!-- PWA: installable + offline once served over http(s). Both no-ops from file://
+     (no secure context for the service worker, no install prompt) — the app still
+     opens and runs there exactly as before. -->
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Inkstone" />
+
 <!-- No CDN fonts: display/mono type falls back to system-ui/ui-monospace, hanzi to the
      OS's own CJK font (Songti SC / PingFang SC / Noto CJK) — see --font-* in the design
      tokens below. Keeps the app working from file:// with no network at all. -->
@@ -856,6 +865,15 @@ main{padding-block:var(--sp-8) var(--sp-20);min-height:60vh}
     wireModals(); wireSettings();
     bootstrap();
   });
+
+  /* Registration fails silently under file:// (no secure context) or if the
+     network is down on first-ever visit — either way the app already works
+     without it, so there's nothing useful to surface on failure. */
+  if("serviceWorker" in navigator){
+    window.addEventListener("load",function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){});
+    });
+  }
 })();
 </script>
 
