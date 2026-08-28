@@ -1,2 +1,14 @@
 # Local safety copies — not source, not for the deployed site.
 inkstone.backup-*.html
+
+# Upstream reference dumps — large, regenerable, and not ours to redistribute
+# wholesale. build/build_data.py fetches them; only its output is committed.
+build/sources/
+build/.venv/
+
+# Poster safety copies
+mandarin_basics_wall_poster.backup-*.html
+
+# Python bytecode
+__pycache__/
+*.pyc

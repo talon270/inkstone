@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mandarin Basics — Wall Reference</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Mandarin essentials wall reference — tones, pinyin, grammar patterns, measure words and the highest-frequency characters. Two A3 sheets.">
+<style>
+  /* ============ FONTS ============
+     Self-hosted and subset to the characters this page prints — the full
+     Noto Serif SC is 25 MB, eight times the size of the whole Inkstone app.
+     build/build_data.py regenerates these from the poster's own text, so a
+     content edit cannot outrun its font. Nothing here touches the network:
+     the page renders correctly from file:// with no connection, forever. */
+  @font-face{font-family:'Noto Serif SC';src:url('fonts/noto-serif-sc-300.woff2')format('woff2');font-weight:300;font-display:swap}
+  @font-face{font-family:'Noto Serif SC';src:url('fonts/noto-serif-sc-400.woff2')format('woff2');font-weight:400;font-display:swap}
+  @font-face{font-family:'Noto Serif SC';src:url('fonts/noto-serif-sc-500.woff2')format('woff2');font-weight:500;font-display:swap}
+  @font-face{font-family:'Noto Serif SC';src:url('fonts/noto-serif-sc-600.woff2')format('woff2');font-weight:600;font-display:swap}
+  @font-face{font-family:'Noto Serif SC';src:url('fonts/noto-serif-sc-700.woff2')format('woff2');font-weight:700;font-display:swap}
+  @font-face{font-family:'Noto Serif SC';src:url('fonts/noto-serif-sc-900.woff2')format('woff2');font-weight:900;font-display:swap}
+  @font-face{font-family:'Cormorant Garamond';src:url('fonts/cormorant-garamond-400.woff2')format('woff2');font-weight:400;font-display:swap}
+  @font-face{font-family:'Cormorant Garamond';src:url('fonts/cormorant-garamond-500.woff2')format('woff2');font-weight:500;font-display:swap}
+  @font-face{font-family:'Cormorant Garamond';src:url('fonts/cormorant-garamond-600.woff2')format('woff2');font-weight:600;font-display:swap}
+  @font-face{font-family:'Cormorant Garamond';src:url('fonts/cormorant-garamond-700.woff2')format('woff2');font-weight:700;font-display:swap}
+  @font-face{font-family:'JetBrains Mono';src:url('fonts/jetbrains-mono-400.woff2')format('woff2');font-weight:400;font-display:swap}
+  @font-face{font-family:'JetBrains Mono';src:url('fonts/jetbrains-mono-500.woff2')format('woff2');font-weight:500;font-display:swap}
+  @font-face{font-family:'JetBrains Mono';src:url('fonts/jetbrains-mono-600.woff2')format('woff2');font-weight:600;font-display:swap}
+  @font-face{font-family:'Inter';src:url('fonts/inter-400.woff2')format('woff2');font-weight:400;font-display:swap}
+  @font-face{font-family:'Inter';src:url('fonts/inter-500.woff2')format('woff2');font-weight:500;font-display:swap}
+  @font-face{font-family:'Inter';src:url('fonts/inter-600.woff2')format('woff2');font-weight:600;font-display:swap}
+  /* ============ PALETTE ============
+     Paper is the design. Dark mode is a second set of values for the same
+     tokens, never a filter over the first — a poster inverted mechanically
+     reads as a photographic negative rather than as a page. Print always
+     resolves to the light palette regardless of the reader's theme. */
+  :root {
+    --paper: #F2EBDC;
+    --paper-shade: #E8DFCC;
+    --surround: #2a2520;
+    --ink: #1A1714;
+    --ink-soft: #423A30;
+    --ink-fade: #756B5C;
+    --vermillion: #A8321D;
+    --vermillion-dark: #7A2414;
+    --jade: #4A6B47;
+    --gold: #A88450;
+    --rule: rgba(26, 23, 20, 0.18);
+    --rule-soft: rgba(26, 23, 20, 0.08);
+    --grain: rgba(26, 23, 20, 0.012);
+    --wash-a: rgba(168, 132, 80, 0.06);
+    --wash-b: rgba(168, 132, 80, 0.05);
+    --edge: rgba(168, 132, 80, 0.3);
+    --shadow: 0 2px 8px rgba(0,0,0,0.15), 0 20px 60px rgba(0,0,0,0.4);
+    /* The nav bar sits on --surround, which is dark in BOTH themes, so its
+       text is light in both. Deriving it from --paper broke in dark mode:
+       near-black lettering on a near-black bar. */
+    --chrome-fg: #F2EBDC;
+  }
+
+  :root[data-theme="dark"] {
+    --paper: #17151a;
+    --paper-shade: #201d24;
+    --surround: #0b0a0d;
+    --ink: #EDE6DA;
+    --ink-soft: #B9AF9F;
+    --ink-fade: #7E7466;
+    --vermillion: #E2705A;
+    --vermillion-dark: #C4523C;
+    --jade: #7FB07A;
+    --gold: #D0A867;
+    --rule: rgba(237, 230, 218, 0.20);
+    --rule-soft: rgba(237, 230, 218, 0.09);
+    --grain: rgba(237, 230, 218, 0.014);
+    --wash-a: rgba(208, 168, 103, 0.07);
+    --wash-b: rgba(208, 168, 103, 0.055);
+    --edge: rgba(208, 168, 103, 0.22);
+    --shadow: 0 2px 10px rgba(0,0,0,0.5), 0 24px 70px rgba(0,0,0,0.65);
+    --chrome-fg: #EDE6DA;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #17151a;
+      --paper-shade: #201d24;
+      --surround: #0b0a0d;
+      --ink: #EDE6DA;
+      --ink-soft: #B9AF9F;
+      --ink-fade: #7E7466;
+      --vermillion: #E2705A;
+      --vermillion-dark: #C4523C;
+      --jade: #7FB07A;
+      --gold: #D0A867;
+      --rule: rgba(237, 230, 218, 0.20);
+      --rule-soft: rgba(237, 230, 218, 0.09);
+      --grain: rgba(237, 230, 218, 0.014);
+      --wash-a: rgba(208, 168, 103, 0.07);
+      --wash-b: rgba(208, 168, 103, 0.055);
+      --edge: rgba(208, 168, 103, 0.22);
+      --shadow: 0 2px 10px rgba(0,0,0,0.5), 0 24px 70px rgba(0,0,0,0.65);
+      --chrome-fg: #EDE6DA;
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--surround);
+    color: var(--ink);
+    font-family: 'Cormorant Garamond', 'Noto Serif SC', serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.4;
+  }
+
+  .poster {
+    width: min(900px, 100%);
+    margin: 40px auto;
+    background: var(--paper);
+    background-image:
+      radial-gradient(circle at 20% 30%, var(--wash-a) 0%, transparent 40%),
+      radial-gradient(circle at 80% 70%, var(--wash-b) 0%, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 2px, var(--grain) 2px, var(--grain) 3px);
+    padding: clamp(24px, 5vw, 60px) clamp(20px, 5vw, 60px) clamp(24px, 4vw, 50px);
+    box-shadow: var(--shadow);
+    position: relative;
+    border: 1px solid var(--edge);
+  }
+
+  /* Decorative corner marks */
+  .poster::before, .poster::after {
+    content: '';
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    border: 1.5px solid var(--vermillion);
+  }
+  .poster::before {
+    top: 24px; left: 24px;
+    border-right: none; border-bottom: none;
+  }
+  .poster::after {
+    bottom: 24px; right: 24px;
+    border-left: none; border-top: none;
+  }
+
+  /* ============ HEADER ============ */
+  .masthead {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 30px;
+    padding-bottom: 28px;
+    border-bottom: 2px solid var(--ink);
+    margin-bottom: 4px;
+    position: relative;
+  }
+  .masthead::after {
+    content: '';
+    position: absolute;
+    bottom: -7px; left: 0; right: 0;
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .masthead-left {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--ink-fade);
+    font-style: italic;
+  }
+  .masthead-left .vol {
+    display: block;
+    color: var(--vermillion);
+    font-style: normal;
+    font-weight: 600;
+    margin-top: 6px;
+  }
+
+  .masthead-center {
+    text-align: center;
+  }
+  .masthead-center .cn {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 64px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: 0.05em;
+    line-height: 1;
+  }
+  .masthead-center .en {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 14px;
+    letter-spacing: 0.5em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    font-weight: 500;
+  }
+
+  .masthead-right {
+    text-align: right;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--ink-fade);
+    font-style: italic;
+  }
+  .seal {
+    display: inline-block;
+    background: var(--vermillion);
+    color: var(--paper);
+    font-family: 'Noto Serif SC', serif;
+    font-weight: 700;
+    font-size: 16px;
+    padding: 6px 8px;
+    letter-spacing: 0.1em;
+    margin-top: 6px;
+    transform: rotate(2deg);
+  }
+
+  .tagline {
+    text-align: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 16px;
+    color: var(--ink-soft);
+    margin: 24px 0 36px;
+    letter-spacing: 0.02em;
+  }
+  .tagline::before, .tagline::after {
+    content: '◆';
+    color: var(--vermillion);
+    font-size: 8px;
+    vertical-align: middle;
+    margin: 0 14px;
+  }
+
+  /* ============ SECTION TITLES ============ */
+  .section-title {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin: 32px 0 18px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .section-title .num {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--vermillion);
+    font-weight: 500;
+  }
+  .section-title .cn {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: 0.05em;
+  }
+  .section-title .en {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 13px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--ink-fade);
+    margin-left: auto;
+    font-weight: 500;
+  }
+
+  /* ============ TONES ============ */
+  .tones {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0;
+    border: 1px solid var(--rule);
+    background: var(--paper-shade);
+  }
+  .tone {
+    text-align: center;
+    padding: 22px 12px 20px;
+    border-right: 1px solid var(--rule);
+    position: relative;
+  }
+  .tone:last-child { border-right: none; }
+  .tone .num {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 12px;
+    color: var(--vermillion);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .tone .contour {
+    color: var(--vermillion);
+    height: 28px;
+    margin: 10px 0 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tone .contour svg {
+    overflow: visible;
+  }
+  .tone .pinyin {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 38px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .tone .hanzi {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--vermillion);
+    margin: 6px 0 3px;
+  }
+  .tone .meaning {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .tone .desc {
+    font-family: 'Inter', sans-serif;
+    font-size: 9.5px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-fade);
+    margin-top: 6px;
+  }
+
+  /* ============ TWO/THREE COLUMN GRID ============ */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 36px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 30px;
+  }
+
+  /* ============ BLOCKS ============ */
+  .block h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--ink);
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .block h3 .accent { color: var(--vermillion); }
+
+  /* ============ PINYIN TABLES ============ */
+  .pinyin-table {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.9;
+  }
+  .pinyin-table .row {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+  }
+  .pinyin-table .label {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 11px;
+    color: var(--vermillion);
+    width: 70px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .pinyin-table .vals {
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: 0.04em;
+  }
+
+  .tricky {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: rgba(168, 50, 29, 0.06);
+    border-left: 2px solid var(--vermillion);
+  }
+  .tricky .label {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 11px;
+    color: var(--vermillion);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .tricky .pairs {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink);
+    line-height: 1.8;
+  }
+
+  /* ============ SANDHI RULES ============ */
+  .sandhi-list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  .sandhi-rule {
+    padding: 14px 16px;
+    border: 1px solid var(--rule);
+    background: rgba(255, 255, 255, 0.3);
+    position: relative;
+  }
+  .sandhi-rule .rule-num {
+    position: absolute;
+    top: -10px;
+    left: 14px;
+    background: var(--paper);
+    padding: 0 6px;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 11px;
+    color: var(--vermillion);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .sandhi-rule .formula {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .sandhi-rule .example {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .sandhi-rule .example .hz {
+    font-family: 'Noto Serif SC', serif;
+    font-style: normal;
+    color: var(--vermillion);
+    margin-right: 2px;
+  }
+
+  /* ============ VOCAB LISTS ============ */
+  .vocab-list {
+    font-size: 14px;
+    line-height: 1.85;
+  }
+  .vocab-list .item {
+    display: grid;
+    grid-template-columns: 32px 70px 1fr;
+    gap: 8px;
+    align-items: baseline;
+    padding: 2px 0;
+  }
+  .vocab-list .hz {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .vocab-list .py {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--vermillion);
+    font-size: 13px;
+  }
+  .vocab-list .en {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.02em;
+  }
+
+  /* ============ PATTERNS ============ */
+  .pattern {
+    margin-bottom: 12px;
+    padding-left: 14px;
+    border-left: 2px solid var(--gold);
+  }
+  .pattern .form {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink);
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .pattern .ex {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 15px;
+    color: var(--vermillion);
+    margin-bottom: 1px;
+  }
+  .pattern .gloss {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 12px;
+    color: var(--ink-fade);
+  }
+
+  /* ============ PARTICLES ============ */
+  .particles {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px 20px;
+  }
+  .particle {
+    display: grid;
+    grid-template-columns: 30px 1fr;
+    gap: 10px;
+    align-items: baseline;
+    padding: 6px 0;
+    border-bottom: 1px dotted var(--rule-soft);
+  }
+  .particle .char {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 22px;
+    color: var(--vermillion);
+    text-align: center;
+    line-height: 1;
+  }
+  .particle .body { font-size: 12px; }
+  .particle .py {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 11px;
+    margin-bottom: 2px;
+    letter-spacing: 0.05em;
+  }
+  .particle .use {
+    font-family: 'Inter', sans-serif;
+    font-size: 10.5px;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+
+  /* ============ SURVIVAL PHRASES ============ */
+  .phrases {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 28px;
+    padding: 18px 22px;
+    background: var(--paper-shade);
+    border: 1px solid var(--rule);
+  }
+  .phrase {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: 14px;
+    align-items: baseline;
+    padding: 5px 0;
+    border-bottom: 1px dotted var(--rule-soft);
+  }
+  .phrase .cn {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 15px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .phrase .meta { font-size: 11px; }
+  .phrase .py {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--vermillion);
+    display: block;
+    margin-bottom: 1px;
+  }
+  .phrase .en {
+    font-family: 'Inter', sans-serif;
+    color: var(--ink-soft);
+    font-size: 10.5px;
+  }
+
+  /* ============ HIGH FREQ CHARS ============ */
+  .top-chars {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+  }
+  .top-chars .ch {
+    background: var(--paper);
+    text-align: center;
+    padding: 14px 4px 12px;
+    transition: background 0.15s;
+  }
+  .top-chars .ch:hover { background: var(--paper-shade); }
+  /* On paper these are just characters; on screen each opens its radical
+     breakdown in Inkstone. The link carries no underline or colour of its own —
+     a reference sheet that turns blue where it is clickable stops being a
+     reference sheet. */
+  a.ch { text-decoration: none; color: inherit; display: block; }
+  /* On paper these are just characters; on screen each one opens its radical
+     breakdown in Inkstone. The link carries no underline or colour of its own —
+     a reference sheet that turns blue where it is clickable stops being a
+     reference sheet. */
+  a.ch { text-decoration: none; color: inherit; display: block; }
+  .top-chars .ch .hz {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 26px;
+    color: var(--ink);
+    display: block;
+    line-height: 1;
+  }
+  .top-chars .ch .py {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 10.5px;
+    color: var(--vermillion);
+    margin-top: 4px;
+    display: block;
+  }
+
+  /* ============ RADICALS ============ */
+  .radicals {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px 18px;
+  }
+  .radical {
+    display: grid;
+    grid-template-columns: 32px 1fr;
+    gap: 10px;
+    align-items: center;
+    padding: 4px 0;
+  }
+  .radical .hz {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 22px;
+    color: var(--vermillion);
+    text-align: center;
+    line-height: 1;
+  }
+  .radical .meaning {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  /* ============ STROKE ORDER ============ */
+  .stroke-rules {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+  }
+  .stroke-rule {
+    text-align: center;
+    padding: 14px 8px;
+    border: 1px solid var(--rule);
+    background: rgba(255, 255, 255, 0.4);
+  }
+  .stroke-rule .num {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 11px;
+    color: var(--vermillion);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .stroke-rule .label {
+    font-family: 'Inter', sans-serif;
+    font-size: 10.5px;
+    color: var(--ink);
+    line-height: 1.4;
+    font-weight: 500;
+  }
+  .stroke-rule .ex {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 26px;
+    color: var(--ink-soft);
+    margin-top: 8px;
+    font-weight: 500;
+  }
+
+  /* ============ FOOTER ============ */
+  .footer {
+    margin-top: 44px;
+    padding-top: 18px;
+    border-top: 2px solid var(--ink);
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--ink-fade);
+    font-style: italic;
+  }
+  .footer::before {
+    content: '';
+    position: absolute;
+    top: -7px; left: 0; right: 0;
+    border-top: 1px solid var(--ink);
+  }
+  .footer .center {
+    color: var(--vermillion);
+    font-weight: 600;
+    font-style: normal;
+    letter-spacing: 0.3em;
+  }
+
+
+  /* ============ SCREEN CHROME ============
+     Nav, theme toggle and the app link exist for the reader on a screen. Print
+     removes all three: a hyperlink means nothing on paper, and a nav bar on a
+     wall poster is just ink. */
+  .chrome {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; align-items: center; gap: 14px;
+    flex-wrap: wrap;
+    padding: 10px clamp(14px, 3vw, 28px);
+    background: color-mix(in srgb, var(--surround) 88%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--edge);
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .chrome a, .chrome button {
+    color: var(--chrome-fg);
+    opacity: .78;
+    text-decoration: none;
+    background: none; border: none;
+    font: inherit; letter-spacing: inherit; text-transform: inherit;
+    cursor: pointer;
+    padding: 4px 2px;
+    border-bottom: 1px solid transparent;
+  }
+  .chrome a:hover, .chrome button:hover { opacity: 1; border-bottom-color: var(--gold); }
+  .chrome .brand {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 15px; letter-spacing: .1em;
+    color: var(--gold); opacity: 1; text-transform: none;
+    margin-right: 6px;
+  }
+  .chrome .spacer { flex: 1 1 auto; }
+  .chrome .sheet-tag { color: var(--gold); opacity: .55; }
+
+  /* ============ SHEETS ============ */
+  .sheet-label {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 16px;
+    margin: 0 0 22px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--rule);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase;
+    color: var(--ink-fade);
+  }
+  .sheet-label .of { color: var(--vermillion); }
+
+  /* ============ MEASURE WORDS ============ */
+  .mw-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 1px;
+    background: var(--rule-soft);
+    border: 1px solid var(--rule);
+  }
+  .mw {
+    background: var(--paper);
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+    align-items: baseline;
+  }
+  .mw .hz {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 26px; font-weight: 500;
+    color: var(--vermillion);
+    line-height: 1;
+  }
+  .mw .py {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--jade); letter-spacing: .04em;
+  }
+  .mw .use {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 13px; color: var(--ink-soft); line-height: 1.3;
+  }
+  .mw .eg {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 12px; color: var(--ink-fade);
+  }
+
+  /* ============ TABLE (time, comparison) ============ */
+  .tbl { width: 100%; border-collapse: collapse; }
+  .tbl th, .tbl td {
+    text-align: left;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--rule-soft);
+    vertical-align: baseline;
+  }
+  .tbl th {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--ink-fade);
+    border-bottom: 1px solid var(--rule);
+  }
+  .tbl .hz { font-family: 'Noto Serif SC', serif; font-size: 15px; color: var(--ink); white-space: nowrap; }
+  .tbl .py { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--jade); white-space: nowrap; }
+  .tbl .en { font-family: 'Cormorant Garamond', serif; font-size: 13px; color: var(--ink-soft); }
+  .tbl tr:last-child td { border-bottom: none; }
+
+  /* ============ THE THREE DE ============ */
+  .de-trio {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--rule-soft);
+    border: 1px solid var(--rule);
+  }
+  .de {
+    background: var(--paper);
+    padding: 14px 16px;
+  }
+  .de .top { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+  .de .hz {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 34px; font-weight: 600; line-height: 1;
+    color: var(--vermillion);
+  }
+  .de .role {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--ink-fade);
+  }
+  .de .formula {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--jade);
+    padding: 5px 8px;
+    background: var(--paper-shade);
+    border-left: 2px solid var(--jade);
+    margin-bottom: 8px;
+  }
+  .de .eg { font-family: 'Noto Serif SC', serif; font-size: 15px; color: var(--ink); }
+  .de .egpy { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--ink-fade); margin: 2px 0 1px; }
+  .de .egen { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 13px; color: var(--ink-soft); }
+
+  /* ============ TRADITIONAL ANNOTATION ============
+     Shown only where the two scripts differ, at a third the weight of the
+     character being learned. You study Simplified; you see where it came from. */
+  .trad {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 0.5em;
+    color: var(--ink-fade);
+    opacity: .75;
+    margin-left: .25em;
+    vertical-align: super;
+  }
+  .trad::before { content: '\2039'; margin-right: .1em; }
+  .trad::after  { content: '\203A'; margin-left: .1em; }
+  .top-chars .ch .hz .trad { font-size: 0.42em; vertical-align: super; }
+
+  .lede {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--ink-soft);
+    margin: 0 0 16px;
+    max-width: 68ch;
+  }
+  .lede b { color: var(--ink); font-weight: 600; }
+  .hz-inline { font-family: 'Noto Serif SC', serif; font-size: 1.05em; color: var(--ink); }
+  .app-link {
+    display: block;
+    margin: 26px auto 0;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--vermillion);
+    text-decoration: none;
+    border-top: 1px solid var(--rule-soft);
+    padding-top: 14px;
+  }
+  .app-link:hover { color: var(--vermillion-dark); }
+
+  /* ============ PRINT ============
+     Two A3 sheets. Sheet 1 is sound and script, sheet 2 is words and grammar;
+     the break between them is deliberate, not a reflow accident. Print always
+     uses the light palette — a dark poster costs a cartridge and reads worse
+     on paper than on glass. */
+  @page {
+    size: A3 portrait;
+    margin: 10mm;
+  }
+  @media print {
+    :root, :root[data-theme="dark"] {
+      --paper: #fff; --paper-shade: #F2EBDC; --surround: #fff;
+      --ink: #1A1714; --ink-soft: #423A30; --ink-fade: #756B5C;
+      --vermillion: #A8321D; --vermillion-dark: #7A2414;
+      --jade: #4A6B47; --gold: #A88450;
+      --rule: rgba(26,23,20,0.28); --rule-soft: rgba(26,23,20,0.12);
+      --grain: transparent; --wash-a: transparent; --wash-b: transparent;
+      --edge: rgba(26,23,20,0.25); --shadow: none;
+    }
+    html, body { background: #fff; }
+    .chrome, .app-link { display: none !important; }
+    .poster {
+      width: 100%;
+      max-width: none;
+      margin: 0;
+      box-shadow: none;
+      border: none;
+      padding: 0 0 6mm;
+      break-inside: auto;
+    }
+    .poster + .poster { break-before: page; padding-top: 4mm; }
+    .poster::before, .poster::after { display: none; }
+    .section-title, .sheet-label { break-after: avoid; }
+    .tones, .mw-grid, .de-trio, .radicals, .stroke-rules,
+    .phrases, .top-chars, .sandhi-rule, .block { break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+  }
+
+  /* ============ NARROW SCREENS ============
+     The poster is a fixed grid at 900px. Below that the multi-column blocks
+     have to collapse or the hanzi shrink past the point of being readable —
+     which on a reference sheet is the whole value gone. */
+  @media screen and (max-width: 860px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .tones { grid-template-columns: repeat(2, 1fr); }
+    .tone { border-right: none; border-bottom: 1px solid var(--rule-soft); }
+    .de-trio { grid-template-columns: 1fr; }
+    .phrases { grid-template-columns: 1fr; }
+    .masthead { grid-template-columns: 1fr; text-align: center; gap: 14px; }
+    .masthead-left, .masthead-right { text-align: center; }
+  }
+  @media screen and (max-width: 520px) {
+    /* The reference tables hold their intrinsic width because the hanzi and
+       pinyin cells are nowrap — correct at reading size, 7px of horizontal
+       page scroll on a phone. Let them wrap instead; nothing on this page may
+       make the body scroll sideways. */
+    .tbl .hz, .tbl .py { white-space: normal; }
+    .tbl th, .tbl td { padding: 6px 5px; }
+    .tbl .en { font-size: 12px; }
+    .tones { grid-template-columns: 1fr; }
+    .top-chars { grid-template-columns: repeat(5, 1fr); }
+    .radicals { grid-template-columns: repeat(3, 1fr); }
+    .stroke-rules { grid-template-columns: 1fr; }
+    .mw-grid { grid-template-columns: 1fr; }
+  }
+
+</style>
+</head>
+<body>
+
+<div class="chrome">
+  <span class="brand">中文</span>
+  <span class="sheet-tag">I · Sound</span>
+  <a href="#sec-tones">Tones</a>
+  <a href="#sec-pinyin">Pinyin</a>
+  <a href="#sec-sandhi">Sandhi</a>
+  <a href="#sec-radicals">Radicals</a>
+  <a href="#sec-strokes">Strokes</a>
+  <span class="sheet-tag">II · Grammar</span>
+  <a href="#sec-words">Words</a>
+  <a href="#sec-patterns">Patterns</a>
+  <a href="#sec-measure">Measure</a>
+  <a href="#sec-time">Time</a>
+  <a href="#sec-de">的地得</a>
+  <a href="#sec-compare">Compare</a>
+  <a href="#sec-phrases">Phrases</a>
+  <a href="#sec-chars">Characters</a>
+  <span class="spacer"></span>
+  <a href="inkstone.html">Inkstone &rarr;</a>
+  <button id="theme-btn" type="button" aria-label="Switch colour theme">Theme</button>
+</div>
+
+<div class="poster">
+
+  <!-- MASTHEAD -->
+  <div class="masthead">
+    <div class="masthead-left">
+      Est. Today<br>
+      <span class="vol">Vol. I · No. 1</span>
+    </div>
+    <div class="masthead-center">
+      <div class="cn">中文基础</div>
+      <div class="en">Mandarin · Essentials</div>
+    </div>
+    <div class="masthead-right">
+      A Wall Reference<br>
+      <span class="seal">学</span>
+    </div>
+  </div>
+
+  <div class="tagline">Pronunciation · Grammar · Survival · For the Patient Beginner</div>
+
+  <div class="sheet-label"><span>Sheet <span class="of">I</span> &nbsp;·&nbsp; Sound &amp; Script</span><span>Tones · Pinyin · Sandhi · Radicals · Strokes</span></div>
+
+  <!-- SECTION 1: TONES -->
+  <div class="section-title" id="sec-tones">
+    <span class="num">I.</span>
+    <span class="cn">四声</span>
+    <span class="en">The Four Tones</span>
+  </div>
+
+  <div class="tones">
+    <div class="tone">
+      <div class="num">First</div>
+      <div class="contour">
+        <svg width="50" height="20" viewBox="0 0 50 20">
+          <line x1="2" y1="4" x2="48" y2="4" stroke="currentColor" stroke-width="2.5"/>
+        </svg>
+      </div>
+      <div class="pinyin">mā</div>
+      <div class="hanzi">妈</div>
+      <div class="meaning">mother</div>
+      <div class="desc">High · Flat</div>
+    </div>
+    <div class="tone">
+      <div class="num">Second</div>
+      <div class="contour">
+        <svg width="50" height="20" viewBox="0 0 50 20">
+          <line x1="2" y1="16" x2="48" y2="4" stroke="currentColor" stroke-width="2.5"/>
+        </svg>
+      </div>
+      <div class="pinyin">má</div>
+      <div class="hanzi">麻</div>
+      <div class="meaning">hemp</div>
+      <div class="desc">Rising</div>
+    </div>
+    <div class="tone">
+      <div class="num">Third</div>
+      <div class="contour">
+        <svg width="50" height="20" viewBox="0 0 50 20">
+          <polyline points="2,6 14,14 26,16 38,12 48,4" stroke="currentColor" stroke-width="2.5" fill="none"/>
+        </svg>
+      </div>
+      <div class="pinyin">mǎ</div>
+      <div class="hanzi">马</div>
+      <div class="meaning">horse</div>
+      <div class="desc">Dipping</div>
+    </div>
+    <div class="tone">
+      <div class="num">Fourth</div>
+      <div class="contour">
+        <svg width="50" height="20" viewBox="0 0 50 20">
+          <line x1="2" y1="4" x2="48" y2="16" stroke="currentColor" stroke-width="2.5"/>
+        </svg>
+      </div>
+      <div class="pinyin">mà</div>
+      <div class="hanzi">骂</div>
+      <div class="meaning">to scold</div>
+      <div class="desc">Falling · Sharp</div>
+    </div>
+    <div class="tone">
+      <div class="num">Neutral</div>
+      <div class="contour">
+        <svg width="50" height="20" viewBox="0 0 50 20">
+          <circle cx="25" cy="10" r="2.5" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="pinyin">ma</div>
+      <div class="hanzi">吗</div>
+      <div class="meaning">question</div>
+      <div class="desc">Light · Brief</div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: PINYIN -->
+  <div class="section-title" id="sec-pinyin">
+    <span class="num">II.</span>
+    <span class="cn">拼音</span>
+    <span class="en">Pinyin · Sounds</span>
+  </div>
+
+  <div class="grid-2">
+    <div class="block">
+      <h3>Initials <span class="accent">·</span> consonants</h3>
+      <div class="pinyin-table">
+        <div class="row"><span class="label">Labials</span><span class="vals">b · p · m · f</span></div>
+        <div class="row"><span class="label">Alveolar</span><span class="vals">d · t · n · l</span></div>
+        <div class="row"><span class="label">Velar</span><span class="vals">g · k · h</span></div>
+        <div class="row"><span class="label">Palatal</span><span class="vals">j · q · x</span></div>
+        <div class="row"><span class="label">Retroflex</span><span class="vals">zh · ch · sh · r</span></div>
+        <div class="row"><span class="label">Dental</span><span class="vals">z · c · s</span></div>
+      </div>
+      <div class="tricky">
+        <span class="label">Watch for</span>
+        <div class="pairs">
+          zh / z &nbsp;·&nbsp; ch / c &nbsp;·&nbsp; sh / s<br>
+          j / zh &nbsp;·&nbsp; q / ch &nbsp;·&nbsp; x / sh<br>
+          j · q · x pair only with i / ü
+        </div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Finals <span class="accent">·</span> vowels</h3>
+      <div class="pinyin-table">
+        <div class="row"><span class="label">Simple</span><span class="vals">a · o · e · i · u · ü</span></div>
+        <div class="row"><span class="label">Compound</span><span class="vals">ai · ei · ao · ou · er</span></div>
+        <div class="row"><span class="label">With -n</span><span class="vals">an · en · in · un · ün</span></div>
+        <div class="row"><span class="label">With -ng</span><span class="vals">ang · eng · ing · ong</span></div>
+        <div class="row"><span class="label">i- series</span><span class="vals">ia · ie · iao · iu · ian · iang · iong</span></div>
+        <div class="row"><span class="label">u- series</span><span class="vals">ua · uo · uai · ui · uan · uang</span></div>
+      </div>
+      <div class="tricky">
+        <span class="label">Tone mark goes on</span>
+        <div class="pairs">
+          a &gt; o &gt; e &gt; i &gt; u &gt; ü<br>
+          For "iu" and "ui" — the second letter takes it
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: SANDHI -->
+  <div class="section-title" id="sec-sandhi">
+    <span class="num">III.</span>
+    <span class="cn">变调</span>
+    <span class="en">Tone Changes</span>
+  </div>
+
+  <div class="sandhi-list">
+    <div class="sandhi-rule">
+      <span class="rule-num">Rule i</span>
+      <div class="formula">3rd + 3rd → 2nd + 3rd</div>
+      <div class="example"><span class="hz">你好</span> nǐ hǎo → ní hǎo</div>
+    </div>
+    <div class="sandhi-rule">
+      <span class="rule-num">Rule ii</span>
+      <div class="formula">不 bù + 4th → bú</div>
+      <div class="example"><span class="hz">不是</span> bù shì → bú shì</div>
+    </div>
+    <div class="sandhi-rule">
+      <span class="rule-num">Rule iii</span>
+      <div class="formula">一 yī shifts by neighbor</div>
+      <div class="example">+4th → yí · +1/2/3 → yì</div>
+    </div>
+  </div>
+
+  <!-- SECTION 8: RADICALS -->
+  <div class="section-title" id="sec-radicals">
+    <span class="num">IV.</span>
+    <span class="cn">部首</span>
+    <span class="en">Common Radicals · meaning hints</span>
+  </div>
+
+  <div class="radicals">
+    <div class="radical"><span class="hz">人 亻</span><span class="meaning">person</span></div>
+    <div class="radical"><span class="hz">口</span><span class="meaning">mouth</span></div>
+    <div class="radical"><span class="hz">女</span><span class="meaning">woman</span></div>
+    <div class="radical"><span class="hz">子</span><span class="meaning">child</span></div>
+    <div class="radical"><span class="hz">心 忄</span><span class="meaning">heart</span></div>
+    <div class="radical"><span class="hz">手 扌</span><span class="meaning">hand</span></div>
+    <div class="radical"><span class="hz">水 氵</span><span class="meaning">water</span></div>
+    <div class="radical"><span class="hz">火 灬</span><span class="meaning">fire</span></div>
+    <div class="radical"><span class="hz">木</span><span class="meaning">wood, tree</span></div>
+    <div class="radical"><span class="hz">日</span><span class="meaning">sun, day</span></div>
+    <div class="radical"><span class="hz">月</span><span class="meaning">moon, flesh</span></div>
+    <div class="radical"><span class="hz">言 讠</span><span class="meaning">speech</span></div>
+    <div class="radical"><span class="hz">食 饣</span><span class="meaning">food</span></div>
+    <div class="radical"><span class="hz">金 釒</span><span class="meaning">metal</span></div>
+    <div class="radical"><span class="hz">艹</span><span class="meaning">grass, plant</span></div>
+    <div class="radical"><span class="hz">雨</span><span class="meaning">rain, weather</span></div>
+    <div class="radical"><span class="hz">土</span><span class="meaning">earth, soil</span></div>
+    <div class="radical"><span class="hz">山</span><span class="meaning">mountain</span></div>
+    <div class="radical"><span class="hz">大</span><span class="meaning">big</span></div>
+    <div class="radical"><span class="hz">小</span><span class="meaning">small</span></div>
+  </div>
+
+  <!-- SECTION 9: STROKE ORDER -->
+  <div class="section-title" id="sec-strokes">
+    <span class="num">V.</span>
+    <span class="cn">笔顺</span>
+    <span class="en">Stroke Order · the five rules</span>
+  </div>
+
+  <div class="stroke-rules">
+    <div class="stroke-rule">
+      <div class="num">Rule I</div>
+      <div class="label">Top<br>before bottom</div>
+      <div class="ex">三</div>
+    </div>
+    <div class="stroke-rule">
+      <div class="num">Rule II</div>
+      <div class="label">Left<br>before right</div>
+      <div class="ex">你</div>
+    </div>
+    <div class="stroke-rule">
+      <div class="num">Rule III</div>
+      <div class="label">Horizontal<br>before vertical</div>
+      <div class="ex">十</div>
+    </div>
+    <div class="stroke-rule">
+      <div class="num">Rule IV</div>
+      <div class="label">Outside first,<br>close the box last</div>
+      <div class="ex">回</div>
+    </div>
+    <div class="stroke-rule">
+      <div class="num">Rule V</div>
+      <div class="label">Center<br>before sides</div>
+      <div class="ex">小</div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <span>For the Wall · For the Eye · For the Tongue</span>
+    <span class="center">加 油 · jiā yóu</span>
+    <span>Read Daily · Speak Daily</span>
+  </div>
+
+  <a class="app-link" href="inkstone.html">Drill all 10,961 HSK words in Inkstone &rarr;</a>
+</div>
+
+<div class="poster">
+
+  <!-- MASTHEAD -->
+  <div class="masthead">
+    <div class="masthead-left">
+      Sheet Two<br>
+      <span class="vol">Words &amp; Grammar</span>
+    </div>
+    <div class="masthead-center">
+      <div class="cn">中文基础</div>
+      <div class="en">Mandarin · Essentials</div>
+    </div>
+    <div class="masthead-right">
+      Grammar Reference<br>
+      <span class="seal">学</span>
+    </div>
+  </div>
+
+  <div class="tagline">Pronunciation · Grammar · Survival · For the Patient Beginner</div>
+
+  <div class="sheet-label"><span>Sheet <span class="of">II</span> &nbsp;·&nbsp; Words &amp; Grammar</span><span>Vocabulary · Patterns · Measure Words · Time · 的地得 · Comparison</span></div>
+
+  <!-- SECTION 4: NUMBERS / PRONOUNS / QUESTIONS -->
+  <div class="section-title" id="sec-words">
+    <span class="num">VI.</span>
+    <span class="cn">基本词</span>
+    <span class="en">Foundation Words</span>
+  </div>
+
+  <div class="grid-3">
+    <div class="block">
+      <h3>Numbers</h3>
+      <div class="vocab-list">
+        <div class="item"><span class="hz">零</span><span class="py">líng</span><span class="en">0</span></div>
+        <div class="item"><span class="hz">一</span><span class="py">yī</span><span class="en">1</span></div>
+        <div class="item"><span class="hz">二 / 两</span><span class="py">èr / liǎng</span><span class="en">2</span></div>
+        <div class="item"><span class="hz">三</span><span class="py">sān</span><span class="en">3</span></div>
+        <div class="item"><span class="hz">四</span><span class="py">sì</span><span class="en">4</span></div>
+        <div class="item"><span class="hz">五</span><span class="py">wǔ</span><span class="en">5</span></div>
+        <div class="item"><span class="hz">六</span><span class="py">liù</span><span class="en">6</span></div>
+        <div class="item"><span class="hz">七</span><span class="py">qī</span><span class="en">7</span></div>
+        <div class="item"><span class="hz">八</span><span class="py">bā</span><span class="en">8</span></div>
+        <div class="item"><span class="hz">九</span><span class="py">jiǔ</span><span class="en">9</span></div>
+        <div class="item"><span class="hz">十</span><span class="py">shí</span><span class="en">10</span></div>
+        <div class="item"><span class="hz">百</span><span class="py">bǎi</span><span class="en">100</span></div>
+        <div class="item"><span class="hz">千</span><span class="py">qiān</span><span class="en">1,000</span></div>
+        <div class="item"><span class="hz">万</span><span class="py">wàn</span><span class="en">10,000</span></div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Pronouns</h3>
+      <div class="vocab-list">
+        <div class="item"><span class="hz">我</span><span class="py">wǒ</span><span class="en">I, me</span></div>
+        <div class="item"><span class="hz">你</span><span class="py">nǐ</span><span class="en">you</span></div>
+        <div class="item"><span class="hz">您</span><span class="py">nín</span><span class="en">you (formal)</span></div>
+        <div class="item"><span class="hz">他</span><span class="py">tā</span><span class="en">he</span></div>
+        <div class="item"><span class="hz">她</span><span class="py">tā</span><span class="en">she</span></div>
+        <div class="item"><span class="hz">它</span><span class="py">tā</span><span class="en">it</span></div>
+        <div class="item"><span class="hz">我们</span><span class="py">wǒmen</span><span class="en">we, us</span></div>
+        <div class="item"><span class="hz">你们</span><span class="py">nǐmen</span><span class="en">you (pl.)</span></div>
+        <div class="item"><span class="hz">他们</span><span class="py">tāmen</span><span class="en">they</span></div>
+        <div class="item"><span class="hz">这</span><span class="py">zhè</span><span class="en">this</span></div>
+        <div class="item"><span class="hz">那</span><span class="py">nà</span><span class="en">that</span></div>
+        <div class="item"><span class="hz">这个</span><span class="py">zhè ge</span><span class="en">this one</span></div>
+        <div class="item"><span class="hz">那个</span><span class="py">nà ge</span><span class="en">that one</span></div>
+        <div class="item"><span class="hz">这里</span><span class="py">zhè lǐ</span><span class="en">here</span></div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Question Words</h3>
+      <div class="vocab-list">
+        <div class="item"><span class="hz">什么</span><span class="py">shénme</span><span class="en">what</span></div>
+        <div class="item"><span class="hz">谁</span><span class="py">shéi</span><span class="en">who</span></div>
+        <div class="item"><span class="hz">哪</span><span class="py">nǎ</span><span class="en">which</span></div>
+        <div class="item"><span class="hz">哪里</span><span class="py">nǎlǐ</span><span class="en">where</span></div>
+        <div class="item"><span class="hz">什么时候</span><span class="py">shénme shíhou</span><span class="en">when</span></div>
+        <div class="item"><span class="hz">为什么</span><span class="py">wèishénme</span><span class="en">why</span></div>
+        <div class="item"><span class="hz">怎么</span><span class="py">zěnme</span><span class="en">how</span></div>
+        <div class="item"><span class="hz">怎么样</span><span class="py">zěnmeyàng</span><span class="en">how is...?</span></div>
+        <div class="item"><span class="hz">多少</span><span class="py">duōshao</span><span class="en">how much</span></div>
+        <div class="item"><span class="hz">几</span><span class="py">jǐ</span><span class="en">how many (few)</span></div>
+        <div class="item"><span class="hz">多大</span><span class="py">duō dà</span><span class="en">how big / old</span></div>
+        <div class="item"><span class="hz">多远</span><span class="py">duō yuǎn</span><span class="en">how far</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5: SENTENCE PATTERNS + PARTICLES -->
+  <div class="section-title" id="sec-patterns">
+    <span class="num">VII.</span>
+    <span class="cn">句型</span>
+    <span class="en">Sentence Patterns &amp; Particles</span>
+  </div>
+
+  <div class="grid-2">
+    <div class="block">
+      <h3>Core patterns</h3>
+      <div class="pattern">
+        <div class="form">S + 是 + N · identification</div>
+        <div class="ex">我是学生。</div>
+        <div class="gloss">wǒ shì xuéshēng — I am a student.</div>
+      </div>
+      <div class="pattern">
+        <div class="form">S + 有 + O · possession / existence</div>
+        <div class="ex">我有一只猫。</div>
+        <div class="gloss">wǒ yǒu yì zhī māo — I have a cat.</div>
+      </div>
+      <div class="pattern">
+        <div class="form">S + 在 + place · location</div>
+        <div class="ex">他在家。</div>
+        <div class="gloss">tā zài jiā — He is at home.</div>
+      </div>
+      <div class="pattern">
+        <div class="form">S + 很 + adj · description</div>
+        <div class="ex">我很好。</div>
+        <div class="gloss">wǒ hěn hǎo — I am well. (很 required, ≠ "very")</div>
+      </div>
+      <div class="pattern">
+        <div class="form">A + 比 + B + adj · comparison</div>
+        <div class="ex">他比我高。</div>
+        <div class="gloss">tā bǐ wǒ gāo — He is taller than me.</div>
+      </div>
+      <div class="pattern">
+        <div class="form">Negation · 不 / 没</div>
+        <div class="ex">不去 · 没有 · 没去过</div>
+        <div class="gloss">不 for habits/future · 没 for 有 and past events</div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Essential particles</h3>
+      <div class="particles">
+        <div class="particle">
+          <div class="char">吗</div>
+          <div class="body">
+            <div class="py">ma · question</div>
+            <div class="use">Turns statement into yes/no question. 你好吗？</div>
+          </div>
+        </div>
+        <div class="particle">
+          <div class="char">呢</div>
+          <div class="body">
+            <div class="py">ne · and you?</div>
+            <div class="use">Reciprocal Q · ongoing state. 你呢？</div>
+          </div>
+        </div>
+        <div class="particle">
+          <div class="char">吧</div>
+          <div class="body">
+            <div class="py">ba · suggest</div>
+            <div class="use">Softens, suggests. 我们走吧。</div>
+          </div>
+        </div>
+        <div class="particle">
+          <div class="char">的</div>
+          <div class="body">
+            <div class="py">de · possessive</div>
+            <div class="use">Links modifier to noun. 我的书。</div>
+          </div>
+        </div>
+        <div class="particle">
+          <div class="char">了</div>
+          <div class="body">
+            <div class="py">le · complete / change</div>
+            <div class="use">Done action or new state. 我吃了。</div>
+          </div>
+        </div>
+        <div class="particle">
+          <div class="char">过</div>
+          <div class="body">
+            <div class="py">guo · experience</div>
+            <div class="use">Have ever done. 我去过。</div>
+          </div>
+        </div>
+        <div class="particle">
+          <div class="char">着</div>
+          <div class="body">
+            <div class="py">zhe · ongoing</div>
+            <div class="use">Continuous state. 他坐着。</div>
+          </div>
+        </div>
+        <div class="particle">
+          <div class="char">在</div>
+          <div class="body">
+            <div class="py">zài · -ing</div>
+            <div class="use">Before verb = ongoing. 他在看书。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- SECTION: MEASURE WORDS -->
+  <div class="section-title" id="sec-measure">
+    <span class="num">VIII.</span>
+    <span class="cn">量词</span>
+    <span class="en">Measure Words</span>
+  </div>
+
+  <p class="lede">Mandarin never counts a noun directly. Between the number and the
+  thing sits a <b>measure word</b> chosen by the shape or kind of the thing —
+  <span class="hz-inline">三本书</span> <i>sān běn shū</i>, three <i>volume</i> books.
+  <span class="hz-inline">个</span> works almost everywhere and is the one to reach for
+  when you are stuck; the rest are worth knowing because using the right one is most
+  of what makes a sentence sound native. All the measure words below are HSK 1 or 2.</p>
+
+  <div class="mw-grid">
+    <div class="mw"><span class="hz">个</span><span><span class="py">gè</span>
+      <div class="use">the general one — people, and anything without its own</div>
+      <div class="eg">三个人 · 一个问题</div></span></div>
+    <div class="mw"><span class="hz">本</span><span><span class="py">běn</span>
+      <div class="use">bound volumes</div><div class="eg">两本书</div></span></div>
+    <div class="mw"><span class="hz">杯</span><span><span class="py">bēi</span>
+      <div class="use">cups and glasses of liquid</div><div class="eg">一杯茶</div></span></div>
+    <div class="mw"><span class="hz">口</span><span><span class="py">kǒu</span>
+      <div class="use">people in a household; mouthfuls</div><div class="eg">五口人</div></span></div>
+    <div class="mw"><span class="hz">块</span><span><span class="py">kuài</span>
+      <div class="use">lumps, pieces, slices — and money</div><div class="eg">三块钱</div></span></div>
+    <div class="mw"><span class="hz">家</span><span><span class="py">jiā</span>
+      <div class="use">businesses and establishments</div><div class="eg">一家商店</div></span></div>
+    <div class="mw"><span class="hz">间</span><span><span class="py">jiān</span>
+      <div class="use">rooms</div><div class="eg">两间房</div></span></div>
+    <div class="mw"><span class="hz">页</span><span><span class="py">yè</span>
+      <div class="use">pages</div><div class="eg">第十页</div></span></div>
+    <div class="mw"><span class="hz">位</span><span><span class="py">wèi</span>
+      <div class="use">people, politely — guests, teachers, customers</div><div class="eg">三位老师</div></span></div>
+    <div class="mw"><span class="hz">条</span><span><span class="py">tiáo</span>
+      <div class="use">long thin things — roads, rivers, fish, trousers</div><div class="eg">一条路</div></span></div>
+    <div class="mw"><span class="hz">件</span><span><span class="py">jiàn</span>
+      <div class="use">clothing (upper body), matters, affairs</div><div class="eg">两件衣服</div></span></div>
+    <div class="mw"><span class="hz">层</span><span><span class="py">céng</span>
+      <div class="use">floors, storeys, layers</div><div class="eg">三层楼</div></span></div>
+    <div class="mw"><span class="hz">封</span><span><span class="py">fēng</span>
+      <div class="use">letters, sealed things</div><div class="eg">一封信</div></span></div>
+    <div class="mw"><span class="hz">只</span><span><span class="py">zhī</span>
+      <div class="use">animals, and one of a pair</div><div class="eg">两只猫</div></span></div>
+    <div class="mw"><span class="hz">次</span><span><span class="py">cì</span>
+      <div class="use">times an action happens</div><div class="eg">去过三次</div></span></div>
+    <div class="mw"><span class="hz">遍</span><span><span class="py">biàn</span>
+      <div class="use">times through, start to finish</div><div class="eg">再说一遍</div></span></div>
+    <div class="mw"><span class="hz">下</span><span><span class="py">xià</span>
+      <div class="use">brief or light actions</div><div class="eg">看一下</div></span></div>
+    <div class="mw"><span class="hz">些</span><span><span class="py">xiē</span>
+      <div class="use">an unspecified few — never takes a number but 一</div><div class="eg">一些东西</div></span></div>
+  </div>
+
+  <div class="tricky" style="margin-top:14px">
+    <span class="label">Watch for</span>
+    <div class="pairs"><b>两</b> not <b>二</b> before a measure word — 两个人, never 二个人.
+    <b>二</b> is for counting and for numbers themselves; <b>两</b> is for quantities of things.</div>
+  </div>
+
+  <!-- SECTION: TIME & DATE -->
+  <div class="section-title" id="sec-time">
+    <span class="num">IX.</span>
+    <span class="cn">时间</span>
+    <span class="en">Time &amp; Date</span>
+  </div>
+
+  <p class="lede">Mandarin orders time from the <b>largest unit to the smallest</b> —
+  the exact reverse of spoken English. Year, then month, then day; hour, then minute.
+  A time expression goes <b>before</b> the verb, never after it:
+  <span class="hz-inline">我明天去</span>, not <span class="hz-inline">我去明天</span>.</p>
+
+  <div class="grid-2">
+    <div class="block">
+      <h3>Dates <span class="accent">·</span> big to small</h3>
+      <table class="tbl">
+        <tr><td class="hz">2026年8月28日</td><td class="py">èr líng èr liù nián…</td><td class="en">28 August 2026</td></tr>
+        <tr><td class="hz">几月几号？</td><td class="py">jǐ yuè jǐ hào</td><td class="en">What's the date?</td></tr>
+        <tr><td class="hz">星期一 … 星期六</td><td class="py">xīngqīyī … liù</td><td class="en">Monday … Saturday</td></tr>
+        <tr><td class="hz">星期天 / 星期日</td><td class="py">xīngqītiān / rì</td><td class="en">Sunday — the one that isn't a number</td></tr>
+        <tr><td class="hz">今天 · 明天 · 昨天</td><td class="py">jīn / míng / zuó tiān</td><td class="en">today · tomorrow · yesterday</td></tr>
+        <tr><td class="hz">上个月 · 下个星期</td><td class="py">shàng ge yuè</td><td class="en">last month · next week</td></tr>
+      </table>
+    </div>
+    <div class="block">
+      <h3>Clock <span class="accent">·</span> 点 and 分</h3>
+      <table class="tbl">
+        <tr><td class="hz">两点</td><td class="py">liǎng diǎn</td><td class="en">2 o'clock — 两, not 二</td></tr>
+        <tr><td class="hz">三点十五分</td><td class="py">sān diǎn shíwǔ fēn</td><td class="en">3:15</td></tr>
+        <tr><td class="hz">三点半</td><td class="py">sān diǎn bàn</td><td class="en">half past three</td></tr>
+        <tr><td class="hz">差五分四点</td><td class="py">chà wǔ fēn sì diǎn</td><td class="en">five to four</td></tr>
+        <tr><td class="hz">上午 · 中午 · 下午 · 晚上</td><td class="py">shàngwǔ…</td><td class="en">morning · noon · afternoon · evening</td></tr>
+        <tr><td class="hz">几点？</td><td class="py">jǐ diǎn</td><td class="en">What time?</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-3" style="margin-top:14px">
+    <div class="pattern">
+      <div class="form">Subject + <b>时间</b> + Verb</div>
+      <div class="ex">我明天去北京。</div>
+      <div class="gloss">Wǒ míngtiān qù Běijīng. — I'm going to Beijing tomorrow.</div>
+    </div>
+    <div class="pattern">
+      <div class="form">…<b>的时候</b> — when …</div>
+      <div class="ex">我小的时候…</div>
+      <div class="gloss">Wǒ xiǎo de shíhou… — When I was small…</div>
+    </div>
+    <div class="pattern">
+      <div class="form">…<b>以前</b> / …<b>以后</b></div>
+      <div class="ex">吃饭以前洗手。</div>
+      <div class="gloss">Chīfàn yǐqián xǐ shǒu. — Wash your hands before eating.</div>
+    </div>
+  </div>
+
+  <div class="tricky" style="margin-top:14px">
+    <span class="label">Duration is not time</span>
+    <div class="pairs">A point in time goes <b>before</b> the verb; a length of time goes
+    <b>after</b> it. 我三点学习 (I study at three) versus 我学习三个小时 (I study for three hours).</div>
+  </div>
+
+  <!-- SECTION: THE THREE DE -->
+  <div class="section-title" id="sec-de">
+    <span class="num">X.</span>
+    <span class="cn">的地得</span>
+    <span class="en">The Three <i>de</i></span>
+  </div>
+
+  <p class="lede">Three different characters, one identical sound —
+  <i>de</i>, neutral tone, every time. They are the most-confused trio in beginner
+  Mandarin and native writers get them wrong too. Each one joins a different pair of
+  things, and the position of the verb tells you which you need.</p>
+
+  <div class="de-trio">
+    <div class="de">
+      <div class="top"><span class="hz">的</span><span class="role">describes a noun</span></div>
+      <div class="formula">[ modifier ] 的 + NOUN</div>
+      <div class="eg">我<b>的</b>书 · red 红<b>的</b>花</div>
+      <div class="egpy">wǒ de shū · hóng de huā</div>
+      <div class="egen">my book · a red flower</div>
+    </div>
+    <div class="de">
+      <div class="top"><span class="hz">地</span><span class="role">describes a verb, before it</span></div>
+      <div class="formula">[ adverb ] 地 + VERB</div>
+      <div class="eg">慢慢<b>地</b>走</div>
+      <div class="egpy">mànman de zǒu</div>
+      <div class="egen">to walk slowly — how the walking is done</div>
+    </div>
+    <div class="de">
+      <div class="top"><span class="hz">得</span><span class="role">judges a verb, after it</span></div>
+      <div class="formula">VERB + 得 + [ judgement ]</div>
+      <div class="eg">走<b>得</b>很慢</div>
+      <div class="egpy">zǒu de hěn màn</div>
+      <div class="egen">walks slowly — how the walking turned out</div>
+    </div>
+  </div>
+
+  <div class="tricky" style="margin-top:14px">
+    <span class="label">The test that works</span>
+    <div class="pairs">Find the verb. Nothing after it and a noun in sight → <b>的</b>.
+    Before the verb → <b>地</b>. After the verb → <b>得</b>. 慢慢<b>地</b>走 and 走<b>得</b>很慢
+    both mean walking slowly; the first is your intention going in, the second is the verdict coming out.</div>
+  </div>
+
+  <!-- SECTION: COMPARISON & LOCATION -->
+  <div class="section-title" id="sec-compare">
+    <span class="num">XI.</span>
+    <span class="cn">比较 · 方位</span>
+    <span class="en">Comparison &amp; Location</span>
+  </div>
+
+  <div class="grid-2">
+    <div class="block">
+      <h3>Comparison <span class="accent">·</span> 比</h3>
+      <div class="pattern">
+        <div class="form">A <b>比</b> B + adjective</div>
+        <div class="ex">我比你高。</div>
+        <div class="gloss">Wǒ bǐ nǐ gāo. — I am taller than you.</div>
+      </div>
+      <div class="pattern">
+        <div class="form">A <b>没有</b> B + adjective</div>
+        <div class="ex">我没有你高。</div>
+        <div class="gloss">Wǒ méiyǒu nǐ gāo. — I'm not as tall as you.</div>
+      </div>
+      <div class="pattern">
+        <div class="form">A <b>跟</b> B <b>一样</b> + adjective</div>
+        <div class="ex">我跟你一样高。</div>
+        <div class="gloss">Wǒ gēn nǐ yíyàng gāo. — I'm as tall as you.</div>
+      </div>
+      <div class="tricky">
+        <span class="label">Never 很 in a 比 sentence</span>
+        <div class="pairs">我比你<s>很</s>高 is wrong. Use 一点儿 (a bit), 多了 (much) or
+        a number instead: 我比你高一点儿 · 高多了 · 高五公分.</div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Where things are <span class="accent">·</span> 方位词</h3>
+      <table class="tbl">
+        <tr><th>Pattern</th><th>Example</th></tr>
+        <tr><td class="hz">在…上 / 里</td><td class="en"><span class="hz">书在桌子上。</span> <i>The book is on the table.</i></td></tr>
+        <tr><td class="hz">在…旁边</td><td class="en"><span class="hz">在银行旁边。</span> <i>Next to the bank.</i></td></tr>
+        <tr><td class="hz">在…前面 / 后面</td><td class="en"><span class="hz">在学校前面。</span> <i>In front of the school.</i></td></tr>
+        <tr><td class="hz">从…到…</td><td class="en"><span class="hz">从家到公司。</span> <i>From home to the office.</i></td></tr>
+        <tr><td class="hz">离…近 / 远</td><td class="en"><span class="hz">离这儿很近。</span> <i>Very near here.</i></td></tr>
+        <tr><td class="hz">往…走</td><td class="en"><span class="hz">往前走。</span> <i>Go straight on.</i></td></tr>
+      </table>
+      <div class="tricky">
+        <span class="label">Place before verb</span>
+        <div class="pairs">The location comes before the action:
+        <span class="hz-inline">我在家吃饭</span> — I eat at home. Put 在家 after 吃饭
+        and it means going home in order to eat.</div>
+      </div>
+    </div>
+  </div>
+  <!-- SECTION 6: SURVIVAL PHRASES -->
+  <div class="section-title" id="sec-phrases">
+    <span class="num">XII.</span>
+    <span class="cn">日常用语</span>
+    <span class="en">Survival Phrases</span>
+  </div>
+
+  <div class="phrases">
+    <div class="phrase">
+      <div class="cn">你好</div>
+      <div class="meta"><span class="py">nǐ hǎo</span><span class="en">Hello</span></div>
+    </div>
+    <div class="phrase">
+      <div class="cn">谢谢</div>
+      <div class="meta"><span class="py">xiè xie</span><span class="en">Thank you</span></div>
+    </div>
+    <div class="phrase">
+      <div class="cn">不客气</div>
+      <div class="meta"><span class="py">bú kè qi</span><span class="en">You're welcome</span></div>
+    </div>
+    <div class="phrase">
+      <div class="cn">对不起</div>
+      <div class="meta"><span class="py">duì bu qǐ</span><span class="en">I'm sorry</span></div>
+    </div>
+    <div class="phrase">
+      <div class="cn">没关系</div>
+      <div class="meta"><span class="py">méi guān xi</span><span class="en">It's fine</span></div>
+    </div>
+    <div class="phrase">
+      <div class="cn">再见</div>
+      <div class="meta"><span class="py">zài jiàn</span><span class="en">Goodbye</span></div>
+    </div>
+    <div class="phrase">
+      <div class="cn">请问</div>
+      <div class="meta"><span class="py">qǐng wèn</span><span class="en">Excuse me, may I ask</span></div>
+    </div>
+    <div class="phrase">
+      <div class="cn">听不懂</div>
+      <div class="meta"><span class="py">tīng bu dǒng</span><span class="en">I don't understand</span></div>
+    </div>
+    <div class="phrase">
+      <div class="cn">请再说一次</div>
+      <div class="meta"><span class="py">qǐng zài shuō yí cì</span><span class="en">Please repeat</span></div>
+    </div>
+    <div class="phrase">
+      <div class="cn">慢一点</div>
+      <div class="meta"><span class="py">màn yì diǎn</span><span class="en">A little slower</span></div>
+    </div>
+    <div class="phrase">
+      <div class="cn">多少钱</div>
+      <div class="meta"><span class="py">duō shao qián</span><span class="en">How much?</span></div>
+    </div>
+    <div class="phrase">
+      <div class="cn">我叫…</div>
+      <div class="meta"><span class="py">wǒ jiào …</span><span class="en">My name is …</span></div>
+    </div>
+    <div class="phrase">
+      <div class="cn">厕所在哪</div>
+      <div class="meta"><span class="py">cè suǒ zài nǎ</span><span class="en">Where is the toilet?</span></div>
+    </div>
+    <div class="phrase">
+      <div class="cn">救命</div>
+      <div class="meta"><span class="py">jiù mìng</span><span class="en">Help! (emergency)</span></div>
+    </div>
+  </div>
+
+  <!-- SECTION 7: TOP CHARACTERS -->
+  <div class="section-title" id="sec-chars">
+    <span class="num">XIII.</span>
+    <span class="cn">常用字</span>
+    <span class="en">Highest-Frequency Characters</span>
+  </div>
+
+  <p class="lede">These are the forty most frequent characters in written Mandarin —
+  learn them and you can read a surprising share of any page. Where a character was
+  simplified, its <b>traditional</b> form is printed small beside it
+  (<span class="hz-inline">国<span class="trad">國</span></span>). You study the
+  simplified form; the traditional one is there so that reading Taiwanese or Hong Kong
+  text later is a few weeks of adjustment rather than a second alphabet. Pairs the HSK
+  list treats as context-dependent — 后, 里 — are deliberately left unannotated rather
+  than guessed at.</p>
+
+  <div class="top-chars">
+    <a class="ch" href="inkstone.html#char=的" title="Open 的 in Inkstone"><span class="hz">的</span><span class="py">de</span></a>
+    <a class="ch" href="inkstone.html#char=一" title="Open 一 in Inkstone"><span class="hz">一</span><span class="py">yī</span></a>
+    <a class="ch" href="inkstone.html#char=是" title="Open 是 in Inkstone"><span class="hz">是</span><span class="py">shì</span></a>
+    <a class="ch" href="inkstone.html#char=不" title="Open 不 in Inkstone"><span class="hz">不</span><span class="py">bù</span></a>
+    <a class="ch" href="inkstone.html#char=了" title="Open 了 in Inkstone"><span class="hz">了</span><span class="py">le</span></a>
+    <a class="ch" href="inkstone.html#char=人" title="Open 人 in Inkstone"><span class="hz">人</span><span class="py">rén</span></a>
+    <a class="ch" href="inkstone.html#char=我" title="Open 我 in Inkstone"><span class="hz">我</span><span class="py">wǒ</span></a>
+    <a class="ch" href="inkstone.html#char=在" title="Open 在 in Inkstone"><span class="hz">在</span><span class="py">zài</span></a>
+    <a class="ch" href="inkstone.html#char=有" title="Open 有 in Inkstone"><span class="hz">有</span><span class="py">yǒu</span></a>
+    <a class="ch" href="inkstone.html#char=他" title="Open 他 in Inkstone"><span class="hz">他</span><span class="py">tā</span></a>
+    <a class="ch" href="inkstone.html#char=这" title="Open 这 in Inkstone"><span class="hz">这<span class="trad">這</span></span><span class="py">zhè</span></a>
+    <a class="ch" href="inkstone.html#char=个" title="Open 个 in Inkstone"><span class="hz">个<span class="trad">個</span></span><span class="py">ge</span></a>
+    <a class="ch" href="inkstone.html#char=们" title="Open 们 in Inkstone"><span class="hz">们<span class="trad">們</span></span><span class="py">men</span></a>
+    <a class="ch" href="inkstone.html#char=中" title="Open 中 in Inkstone"><span class="hz">中</span><span class="py">zhōng</span></a>
+    <a class="ch" href="inkstone.html#char=来" title="Open 来 in Inkstone"><span class="hz">来<span class="trad">來</span></span><span class="py">lái</span></a>
+    <a class="ch" href="inkstone.html#char=上" title="Open 上 in Inkstone"><span class="hz">上</span><span class="py">shàng</span></a>
+    <a class="ch" href="inkstone.html#char=大" title="Open 大 in Inkstone"><span class="hz">大</span><span class="py">dà</span></a>
+    <a class="ch" href="inkstone.html#char=为" title="Open 为 in Inkstone"><span class="hz">为<span class="trad">為</span></span><span class="py">wèi</span></a>
+    <a class="ch" href="inkstone.html#char=和" title="Open 和 in Inkstone"><span class="hz">和</span><span class="py">hé</span></a>
+    <a class="ch" href="inkstone.html#char=国" title="Open 国 in Inkstone"><span class="hz">国<span class="trad">國</span></span><span class="py">guó</span></a>
+    <a class="ch" href="inkstone.html#char=到" title="Open 到 in Inkstone"><span class="hz">到</span><span class="py">dào</span></a>
+    <a class="ch" href="inkstone.html#char=说" title="Open 说 in Inkstone"><span class="hz">说<span class="trad">說</span></span><span class="py">shuō</span></a>
+    <a class="ch" href="inkstone.html#char=时" title="Open 时 in Inkstone"><span class="hz">时<span class="trad">時</span></span><span class="py">shí</span></a>
+    <a class="ch" href="inkstone.html#char=要" title="Open 要 in Inkstone"><span class="hz">要</span><span class="py">yào</span></a>
+    <a class="ch" href="inkstone.html#char=就" title="Open 就 in Inkstone"><span class="hz">就</span><span class="py">jiù</span></a>
+    <a class="ch" href="inkstone.html#char=会" title="Open 会 in Inkstone"><span class="hz">会<span class="trad">會</span></span><span class="py">huì</span></a>
+    <a class="ch" href="inkstone.html#char=可" title="Open 可 in Inkstone"><span class="hz">可</span><span class="py">kě</span></a>
+    <a class="ch" href="inkstone.html#char=也" title="Open 也 in Inkstone"><span class="hz">也</span><span class="py">yě</span></a>
+    <a class="ch" href="inkstone.html#char=你" title="Open 你 in Inkstone"><span class="hz">你</span><span class="py">nǐ</span></a>
+    <a class="ch" href="inkstone.html#char=对" title="Open 对 in Inkstone"><span class="hz">对<span class="trad">對</span></span><span class="py">duì</span></a>
+    <a class="ch" href="inkstone.html#char=生" title="Open 生 in Inkstone"><span class="hz">生</span><span class="py">shēng</span></a>
+    <a class="ch" href="inkstone.html#char=能" title="Open 能 in Inkstone"><span class="hz">能</span><span class="py">néng</span></a>
+    <a class="ch" href="inkstone.html#char=子" title="Open 子 in Inkstone"><span class="hz">子</span><span class="py">zi</span></a>
+    <a class="ch" href="inkstone.html#char=那" title="Open 那 in Inkstone"><span class="hz">那</span><span class="py">nà</span></a>
+    <a class="ch" href="inkstone.html#char=得" title="Open 得 in Inkstone"><span class="hz">得</span><span class="py">de</span></a>
+    <a class="ch" href="inkstone.html#char=下" title="Open 下 in Inkstone"><span class="hz">下</span><span class="py">xià</span></a>
+    <a class="ch" href="inkstone.html#char=自" title="Open 自 in Inkstone"><span class="hz">自</span><span class="py">zì</span></a>
+    <a class="ch" href="inkstone.html#char=年" title="Open 年 in Inkstone"><span class="hz">年</span><span class="py">nián</span></a>
+    <a class="ch" href="inkstone.html#char=后" title="Open 后 in Inkstone"><span class="hz">后</span><span class="py">hòu</span></a>
+    <a class="ch" href="inkstone.html#char=里" title="Open 里 in Inkstone"><span class="hz">里</span><span class="py">lǐ</span></a>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <span>For the Wall · For the Eye · For the Tongue</span>
+    <span class="center">加 油 · jiā yóu</span>
+    <span>Read Daily · Speak Daily</span>
+  </div>
+
+  <a class="app-link" href="inkstone.html">Drill all 10,961 HSK words in Inkstone &rarr;</a>
+</div>
+
+<script>
+/* Theme: follow the system by default, remember an explicit choice. Kept to a
+   dozen lines and no dependencies — this page is a reference sheet, not an app,
+   and it has to work when opened straight off the filesystem. */
+(function(){
+  "use strict";
+  var KEY = "mandarinPoster.theme";
+  var root = document.documentElement;
+  try { var saved = localStorage.getItem(KEY); if(saved) root.setAttribute("data-theme", saved); } catch(e){}
+  var btn = document.getElementById("theme-btn");
+  if(!btn) return;
+  btn.addEventListener("click", function(){
+    var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var now = root.getAttribute("data-theme") || (dark ? "dark" : "light");
+    var next = now === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem(KEY, next); } catch(e){}
+  });
+})();
+</script>
+
+</body>
+</html>

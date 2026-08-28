@@ -1,0 +1,4 @@
+# Build-time only. Nothing here runs at page load — the generator's output is
+# committed, and both HTML files open from the filesystem with no tooling.
+fonttools==4.63.0
+brotli==1.1.0

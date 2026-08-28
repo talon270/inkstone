@@ -1,7 +1,7 @@
 {
   "name": "Inkstone — Mandarin Learning OS",
   "short_name": "Inkstone",
-  "description": "Offline spaced-repetition Mandarin tutor — hanzi, tones, listening practice, all stored on-device.",
+  "description": "Offline Mandarin tutor: the whole HSK 3.0 syllabus — 10,961 words, 3,000 characters, a dictionary, tone and listening drills. All progress stored on-device.",
   "start_url": "inkstone.html",
   "scope": ".",
   "display": "standalone",
@@ -10,8 +10,43 @@
   "theme_color": "#000000",
   "lang": "en",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Study",
+      "short_name": "Study",
+      "url": "inkstone.html#study",
+      "description": "Go straight to today's review session"
+    },
+    {
+      "name": "Dictionary",
+      "short_name": "Dictionary",
+      "url": "inkstone.html#read",
+      "description": "Search all 10,961 words and 3,000 characters"
+    },
+    {
+      "name": "Wall reference",
+      "short_name": "Wall sheet",
+      "url": "mandarin_basics_wall_poster.html",
+      "description": "The two-sheet printable grammar reference"
+    }
   ]
 }
