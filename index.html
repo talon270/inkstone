@@ -22,7 +22,9 @@
     transition:border-color .15s ease,transform .15s ease}
   a.card:hover{border-color:var(--fg);transform:translateY(-1px)}
   a.card .t{font-size:19px;letter-spacing:.04em}
-  a.card .t b{color:var(--red);font-weight:600}
+  /* bold, not semibold: cinnabar on this card is 3.3:1, which passes only as
+     large text, and at 19px that takes a true bold (WCAG: 14pt bold) */
+  a.card .t b{color:var(--red);font-weight:700}
   a.card .d{font-family:ui-monospace,'JetBrains Mono',monospace;font-size:11px;line-height:1.6;
     color:rgba(194,168,124,.6);margin-top:7px}
   .foot{font-family:ui-monospace,monospace;font-size:10px;letter-spacing:.2em;
@@ -37,7 +39,7 @@
   <div class="cards">
     <a class="card" href="inkstone.html">
       <div class="t">The <b>tutor</b></div>
-      <div class="d">Spaced repetition over all 10,961 HSK 3.0 words and 3,000 characters. Nine levels, a dictionary, tone and listening drills. Your progress stays on this device.</div>
+      <div class="d">Spaced repetition over all 11,008 HSK 3.0 words and 3,000 characters. Every level, 1 to 7-9, a dictionary, tone and listening drills. Your progress stays on this device.</div>
     </a>
     <a class="card" href="mandarin_basics_wall_poster.html">
       <div class="t">The <b>wall reference</b></div>

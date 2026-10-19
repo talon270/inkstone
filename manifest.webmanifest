@@ -1,7 +1,7 @@
 {
   "name": "Inkstone — Mandarin Learning OS",
   "short_name": "Inkstone",
-  "description": "Offline Mandarin tutor: the whole HSK 3.0 syllabus — 10,961 words, 3,000 characters, a dictionary, tone and listening drills. All progress stored on-device.",
+  "description": "Offline Mandarin tutor: the whole HSK 3.0 syllabus — 11,008 words, 3,000 characters, a dictionary, tone and listening drills. All progress stored on-device.",
   "start_url": "inkstone.html",
   "scope": ".",
   "display": "standalone",
@@ -40,7 +40,7 @@
       "name": "Dictionary",
       "short_name": "Dictionary",
       "url": "inkstone.html#read",
-      "description": "Search all 10,961 words and 3,000 characters"
+      "description": "Search all 11,008 words and 3,000 characters"
     },
     {
       "name": "Wall reference",

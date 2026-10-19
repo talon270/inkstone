@@ -3,7 +3,8 @@
 Turns five upstream reference files into the two data blocks that live inside
 `inkstone.html`, and into the subset webfonts the wall poster needs.
 
-  · HSK 3.0 word list (11,092 rows) -> simplified, traditional, pinyin, POS, level
+  · HSK 3.0 word list (11,092 rows) -> simplified, traditional, POS, level, and
+                                       the CC-CEDICT entry upstream matched each row to
   · HSK 3.0 character list (3,000)  -> level, traditional, frequency rank
   · CC-CEDICT (124,974 entries)     -> English glosses and per-syllable tone numbers
   · Make Me a Hanzi (9,574 chars)   -> decomposition, radical, etymology hint
@@ -25,7 +26,7 @@ import os
 import re
 import sys
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -164,6 +165,14 @@ TOPIC_RULES = [
 CHUNK_SIZE = 50   # words per numbered deck
 MAX_DECK = 75     # a topical bucket larger than this is split into parts
 
+# The order decks are EMITTED in, which is the order new cards are introduced:
+# the app's newPool walks DECKS front to back. TOPIC_RULES is ordered for
+# matching — specific buckets before broad ones — and that put Sentence
+# Essentials (是 不 我 你 的) last of fifteen, so 我 arrived on day 50.
+DECK_ORDER = ["core", "greet", "num", "time", "fam", "food", "body", "place",
+              "travel", "work", "home", "media", "adj", "verb", "nature"]
+assert sorted(DECK_ORDER) == sorted(r[0] for r in TOPIC_RULES)
+
 
 # ---------------------------------------------------------------- utilities
 
@@ -233,8 +242,59 @@ def parse_cedict(path: Path) -> dict[str, list[dict]]:
                 syls.append(s)
                 tones.append(t)
             senses = [d.strip() for d in defs.split("/") if d.strip()]
-            out[simp].append({"trad": trad, "syl": syls, "tone": tones, "senses": senses})
+            out[simp].append({"trad": trad, "pin": pin, "syl": syls, "tone": tones, "senses": senses})
     return dict(out)
+
+
+REF_RE = re.compile(r"^(.+?)\|(.+?)\[(.+?)\]$")
+
+
+def parse_refs(cell: str) -> list[tuple[str, str, str]]:
+    """hsk30.csv's own CEDICT column — 'TRAD|SIMP[pin1 yin1]', several joined by
+    '/'. Upstream matched every row it could (11,062 of 11,092) to its CC-CEDICT
+    entry. Reading that match beats re-deriving it: re-deriving by pinyin and
+    sense count shipped 子 as zǐ "son" instead of the suffix zi, and 起来 as the
+    after-verb complement instead of "to get up"."""
+    out = []
+    for part in (cell or "").split("/"):
+        m = REF_RE.match(part.strip())
+        if m:
+            out.append((m.group(1), m.group(2), m.group(3)))
+    return out
+
+
+def pin_key(pin: str) -> str:
+    # Case matters: CC-CEDICT capitalises a proper noun's pinyin, so [Gan1] is the
+    # surname entry and [gan1] is "dry". Lower-casing matched 干 to "surname Gan".
+    return re.sub(r"\s+", " ", pin.strip())
+
+
+def primary_senses(e: dict) -> int:
+    return sum(1 for s in e["senses"] if not DEMOTE_RE.match(s))
+
+
+def entry_for_ref(cedict: dict[str, list[dict]], ref: tuple[str, str, str]) -> dict | None:
+    """The entry upstream referenced — unless it is only a cross-reference.
+    Upstream sometimes pins a variant-only entry (複習: "variant of 復習"), whose
+    one sense would become the card's gloss. Its reading is still right, so the
+    gloss comes from the richest entry with that same reading instead."""
+    trad, simp, pin = ref
+    same = [e for e in cedict.get(simp, []) if pin_key(e["pin"]) == pin_key(pin)]
+    exact = [e for e in same if e["trad"] == trad]
+    if exact and primary_senses(exact[0]) > 0:
+        return exact[0]
+    if same:
+        return max(same, key=primary_senses)
+    return None
+
+
+def clean_pinyin(p: str) -> str:
+    """HSK's Pinyin column annotates as well as spells: 'zi (zhuōzi)' shows the
+    suffix in use, 'shéi/shuí' and 'bàba|bà' list alternates. Keep the first
+    spelling and drop the annotation — left in, it defeated every match."""
+    p = re.split(r"[|/]", p)[0]
+    p = re.sub(r"\s*[（(][^）)]*[）)]", "", p)
+    return p.strip()
 
 
 def norm_pinyin(s: str) -> str:
@@ -243,7 +303,11 @@ def norm_pinyin(s: str) -> str:
 
 
 def pick_entry(entries: list[dict] | None, hsk_pinyin: str) -> dict | None:
-    """Choose the CC-CEDICT entry a learner means by this headword.
+    """Choose the CC-CEDICT entry a learner means by this headword. Words use it
+    only as a fallback — for the 30 rows hsk30.csv carries no CEDICT reference
+    for — because matching on pinyin and sense count is exactly how 子 and 起来
+    got the wrong entry (see parse_refs). Characters use it with the reading
+    build_chars settles on, to fetch that reading's meaning.
 
     Two failure modes to avoid, both seen in the data:
       · wrong reading — CC-CEDICT's first 吧 is bā "bar (loanword)", not the
@@ -286,20 +350,36 @@ def rank_senses(senses: list[str]) -> list[str]:
     return primary + demoted if primary else senses
 
 
+PINYIN_VOWELS = "aeiouāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü"
+
+
 def split_marked_pinyin(pinyin: str, n_chars: int) -> tuple[list[str], list[int]]:
-    """Fallback syllable splitter for the ~30 words with no CC-CEDICT entry.
-    HSK's pinyin column is unspaced ('àihào'), so split on vowel-initial
-    boundaries. Approximate by design — only reached for a handful of words."""
-    parts = re.findall(r"[^aeiouāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]*"
-                       r"[aeiouāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]+"
-                       r"(?:n(?![aeiouāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü])g?|r(?![aeiou]))?", pinyin)
-    parts = [p for p in parts if p]
+    """Fallback syllable splitter for the rows with no CC-CEDICT entry.
+    HSK's pinyin column is mostly unspaced ('àihào'), so split each space-,
+    hyphen- or apostrophe-separated chunk on syllable boundaries.
+
+    A split whose count happens to match the characters can still be wrong:
+    'jiànguo' came out jiàng·uo. Within a chunk no syllable after the first may
+    start with a vowel — written pinyin puts an apostrophe there — so such a part
+    takes back the trailing g or n its neighbour grabbed. Annotations and
+    alternates go first: 这时候 used to display the raw 'zhè shíhou|zhè shí'."""
+    v = PINYIN_VOWELS
+    syllable = re.compile(r"[^%s]*[%s]+(?:n(?![%s])g?|r(?![aeiou]))?" % (v, v, v))
+    clean = clean_pinyin(pinyin)
+    parts: list[str] = []
+    for chunk in re.split(r"[\s'’\-]+", clean):
+        found = [p for p in syllable.findall(chunk) if p]
+        for j in range(1, len(found)):
+            prev, cur = found[j - 1], found[j]
+            if cur[0] in v and len(prev) > 1 and prev[-1] in "gn":
+                found[j - 1], found[j] = prev[:-1], prev[-1] + cur
+        parts += found
     if not parts:
-        parts = [pinyin]
+        parts = [clean]
     if len(parts) != n_chars and n_chars > 0:
         # Character count is authoritative for the ruby layout; if the split
         # disagrees, fall back to one combined block rather than mis-aligning.
-        return [pinyin], [tone_of_marked(pinyin)]
+        return [clean], [tone_of_marked(clean)]
     return parts, [tone_of_marked(p) for p in parts]
 
 
@@ -311,20 +391,28 @@ def short_gloss(senses: list[str], limit: int = CARD_SENSES) -> str:
     keep = []
     for s in senses:
         s = re.sub(r"\s*\(see [^)]*\)", "", s)
+        s = re.sub(r"\s*\((old )?variant of [^)]*\)", "", s)   # 尝: "to taste (variant of 嘗|尝)"
         s = re.sub(r"^see (also )?\S+$", "", s).strip()
         s = re.sub(r"\s*\bCL:\S+", "", s)                 # classifier note
         s = re.sub(r"\[[a-zA-Z0-9:\s]+\]", "", s)         # pinyin cross-ref
         s = re.sub(r"\s{2,}", " ", s).strip(" ,;")
         low = s.lower()
+        # "also pr. [qi3lai2]", "colloquial pr. [xie3]", "Taiwan pr. [ke2]" are
+        # pronunciation notes, not meanings; with the bracket stripped they would
+        # reach the card as a bare "also pr."
         if not s or low.startswith("variant of") or low.startswith("old variant") \
-                or low.startswith("abbr. for") and len(senses) > 1:
+                or re.match(r"^(\S+ )?pr\.", low) \
+                or low.startswith("abbr. for") and len(senses) > 1 \
+                or s in keep:                      # two referenced entries can repeat a sense
             continue
         keep.append(s)
         if len(keep) >= limit:
             break
     if not keep:
         keep = senses[:1]
-    return "; ".join(keep)
+    # the app splits glosses on "; ", so repeats are removed at that level too:
+    # one CC-CEDICT sense can itself read "to taste; to experience"
+    return "; ".join(dict.fromkeys(p for s in keep for p in s.split("; ")))
 
 
 _KW_RE: dict[str, re.Pattern] = {}
@@ -377,56 +465,89 @@ def clean_headword(s: str) -> str:
     return s.strip()
 
 
-def build_words(cedict: dict[str, list[dict]]) -> tuple[list, dict, dict]:
+def build_words(cedict: dict[str, list[dict]]) -> tuple[list, list, dict, dict]:
+    """Returns (word rows, card ids, stats, extras). A card id is the hanzi,
+    except for a second reading of the same characters: 还·huán beside 还."""
     rows = list(csv.DictReader((SRC / "hsk30.csv").open(encoding="utf-8")))
 
-    # 126 headwords appear at more than one HSK level with different senses
-    # (打 appears three times). Studying the same hanzi three times with a
-    # near-identical front is a worse experience than one card, so they collapse
-    # to a single entry at the earliest level, with the parts of speech unioned.
-    merged: dict[str, dict] = {}
-    dupes = 0
-    for r in rows:
+    # Rows merge only when they are the same word: the same headword AND the
+    # same CC-CEDICT entry, as hsk30.csv's own CEDICT column records it. Merging
+    # on the bare headword collapsed 66 rows that are different words — 干 gàn
+    # "to do" (HSK 1) into 干 gān "dry", 得 de into 得 dé, 还 huán into 还 hái —
+    # and their readings vanished from the app. A word listed twice (打 dǎ at
+    # HSK 1 and HSK 5) still collapses to its earliest level, with the parts of
+    # speech unioned; a different reading becomes its own card.
+    groups: dict[tuple, dict] = {}
+    first_group: dict[str, tuple] = {}     # headword -> its earliest group, which keeps the bare id
+    merged = 0
+    for r in sorted(rows, key=lambda x: (LEVEL_ORDER.get(x["Level"].strip(), 9), x["ID"])):
         simp = clean_headword(r["Simplified"])
         if not simp:
             continue
+        r = dict(r)
         r["Simplified"] = simp
         r["Traditional"] = clean_headword(r["Traditional"]) or simp
-        lvl = r["Level"].strip()
-        if simp in merged:
-            dupes += 1
-            prev = merged[simp]
-            if LEVEL_ORDER.get(lvl, 9) < LEVEL_ORDER.get(prev["Level"].strip(), 9):
-                pos = prev["POS"]
-                merged[simp] = dict(r)
-                merged[simp]["POS"] = "/".join(
-                    dict.fromkeys(filter(None, r["POS"].split("/") + pos.split("/"))))
-            else:
-                prev["POS"] = "/".join(
-                    dict.fromkeys(filter(None, prev["POS"].split("/") + r["POS"].split("/"))))
+        refs = parse_refs(r.get("CEDICT", ""))
+        key = ((simp, refs[0][0], pin_key(refs[0][2])) if refs
+               else (simp, None, norm_pinyin(clean_pinyin(r["Pinyin"]))))
+        if key in groups:
+            merged += 1
+            g = groups[key]
+            g["POS"] = "/".join(dict.fromkeys(filter(None, g["POS"].split("/") + r["POS"].split("/"))))
+            g["refs"] += [x for x in refs if x not in g["refs"]]
             continue
-        merged[simp] = dict(r)
+        r["refs"] = refs
+        groups[key] = r
+        first_group.setdefault(simp, key)
 
-    words, stats = [], defaultdict(int)
+    words, ids, stats = [], [], defaultdict(int)
     stats["rows"] = len(rows)
-    stats["merged"] = dupes
+    stats["merged"] = merged
     unglossed = []
-    for r in sorted(merged.values(),
-                    key=lambda x: (LEVEL_ORDER.get(x["Level"].strip(), 9), x["ID"])):
+    used: set[str] = set()
+    for key, r in groups.items():          # insertion order is (level, ID) order
         simp = r["Simplified"].strip()
         trad = r["Traditional"].strip()
         level = r["Level"].strip()
         pos = r["POS"].strip()
-        entry = pick_entry(cedict.get(simp), r["Pinyin"].strip())
+        entries = [e for e in (entry_for_ref(cedict, ref) for ref in r["refs"]) if e]
+        hsk_py = clean_pinyin(r["Pinyin"])
+        if entries and norm_pinyin("".join(entries[0]["syl"])) != norm_pinyin(hsk_py):
+            # Upstream's reference and the syllabus spell the word differently:
+            # 血 xiě, the colloquial reading HSK teaches, was matched to 血 xuè.
+            # When CC-CEDICT has an entry spelled the way HSK spells it, it leads.
+            own = pick_entry(cedict.get(simp), hsk_py)
+            if own and norm_pinyin("".join(own["syl"])) == norm_pinyin(hsk_py):
+                entries = [own] + [e for e in entries if e is not own]
+                stats["hsk_spelling_preferred"] += 1
+        if entries:
+            stats["by_ref"] += 1
+        else:
+            if r["refs"]:
+                stats["ref_not_in_cedict"] += 1
+            e = pick_entry(cedict.get(simp), clean_pinyin(r["Pinyin"]))
+            entries = [e] if e else []
 
-        if entry:
-            syl, tone = entry["syl"], entry["tone"]
-            senses = rank_senses(entry["senses"])
+        if entries:
+            syl, tone = entries[0]["syl"], entries[0]["tone"]
+            # every referenced entry contributes senses, the primary one first:
+            # HSK's 起来 covers both "to get up" and the after-verb complement
+            senses: list[str] = []
+            for e in entries:
+                senses += [s for s in rank_senses(e["senses"]) if s not in senses]
             stats["glossed"] += 1
         else:
             syl, tone = split_marked_pinyin(r["Pinyin"].strip(), len(simp))
             senses = []
             unglossed.append(simp)
+
+        cid = simp if first_group[simp] == key else simp + "·" + "".join(syl)
+        if cid in used:                     # same headword and reading, different traditional form
+            cid += "·" + (trad or simp)
+        used.add(cid)
+        if cid != simp:
+            stats["extra_readings"] += 1
+        ids.append(cid)
 
         # The ruby renderer aligns one pinyin block per character. Where the
         # syllable count disagrees (erhua, 儿-suffixed words), collapse to one
@@ -450,10 +571,24 @@ def build_words(cedict: dict[str, list[dict]]) -> tuple[list, dict, dict]:
             gloss,
         ])
         stats["total"] += 1
-    return words, dict(stats), {"unglossed": unglossed}
+    return words, ids, dict(stats), {"unglossed": unglossed}
 
 
-def build_chars(cedict: dict[str, list[dict]]) -> tuple[list, dict]:
+def build_chars(cedict: dict[str, list[dict]], words: list) -> tuple[list, dict]:
+    # The readings the syllabus itself gives each character, position by
+    # position across every HSK word, and the readings of the character's own
+    # one-character words.
+    uses: dict[str, Counter] = defaultdict(Counter)
+    single: dict[str, list[str]] = defaultdict(list)
+    for w in words:
+        chars, syl = list(w[0]), w[2]
+        if len(chars) != len(syl):
+            continue
+        if len(chars) == 1:
+            single[w[0]].append(syl[0])
+        for ch, s in zip(chars, syl):
+            uses[ch][s.strip()] += 1
+
     mm = {}
     with (SRC / "makemeahanzi-dictionary.txt").open(encoding="utf-8") as fh:
         for line in fh:
@@ -471,18 +606,33 @@ def build_chars(cedict: dict[str, list[dict]]) -> tuple[list, dict]:
         d = mm.get(ch, {})
         ety = d.get("etymology") or {}
 
-        # hsk30-chars.csv carries no pinyin column. Make Me a Hanzi lists
-        # readings in its own order, which is not frequency order — for 觉 it
-        # gives jiào ("a nap") ahead of jué ("to feel"). So no reading hint is
-        # passed for characters: pick_entry falls back to sense richness, which
-        # tracks the dominant reading far better than either file's ordering.
-        entry = pick_entry(cedict.get(ch), "")
-        if entry and entry["syl"]:
+        # hsk30-chars.csv carries no pinyin column, and neither file's reading
+        # order is frequency order. Picking the CC-CEDICT entry with the most
+        # senses gave readings no HSK word uses — 么 má, 什 shí, 那 nuó "(archaic)
+        # many", 南 nā. So a character reads the way the syllabus teaches it: as
+        # its own one-character HSK word, the earliest one if there are several
+        # (了 le before liǎo, 还 hái before huán — counting compounds instead made
+        # them liǎo and huán); otherwise the reading its HSK words use most; sense
+        # count only for characters no HSK word contains. The other readings its
+        # words use travel along as `alt`.
+        if single[ch]:
+            want = single[ch][0]           # words are in (level, ID) order: earliest first
+        elif uses[ch]:
+            want = uses[ch].most_common(1)[0][0]
+        else:
+            want = ""
+        entry = pick_entry(cedict.get(ch), want)
+        if want:
+            py, tone = want, tone_of_marked(want)
+        elif entry and entry["syl"]:
             py, tone = entry["syl"][0], entry["tone"][0]
         else:
             pins = d.get("pinyin") or []
             py = pins[0] if pins else ""
             tone = tone_of_marked(py)
+        alt = " · ".join(s for s, _ in uses[ch].most_common() if s != py)
+        if want and want != (entry["syl"][0] if entry and entry["syl"] else ""):
+            stats["reading_without_exact_entry"] += 1
 
         meaning = ""
         if entry:
@@ -490,11 +640,14 @@ def build_chars(cedict: dict[str, list[dict]]) -> tuple[list, dict]:
         if not meaning:
             meaning = (d.get("definition") or "").split(";")[0].strip()
 
+        # For a sound-meaning character Make Me a Hanzi's hint is only the gloss
+        # of the meaning part — 吧's whole "etymology" read "mouth". Say what each
+        # part does instead: "口 (mouth) gives the meaning, 巴 the sound."
         hint = ety.get("hint") or ""
-        if not hint and ety.get("type") == "pictophonetic":
-            sem, pho = ety.get("semantic"), ety.get("phonetic")
-            if sem and pho:
-                hint = "Meaning from %s, sound from %s." % (sem, pho)
+        sem, pho = ety.get("semantic"), ety.get("phonetic")
+        if ety.get("type") == "pictophonetic" and sem and pho:
+            hint = ("%s (%s) gives the meaning, %s the sound." % (sem, hint, pho) if hint
+                    else "Meaning from %s, sound from %s." % (sem, pho))
         if hint:
             stats["hinted"] += 1
 
@@ -509,6 +662,7 @@ def build_chars(cedict: dict[str, list[dict]]) -> tuple[list, dict]:
             tone,
             meaning,
             r.get("Freq", "").strip(),
+            alt,
         ])
         if d:
             stats["decomposed"] += 1
@@ -518,9 +672,10 @@ def build_chars(cedict: dict[str, list[dict]]) -> tuple[list, dict]:
 
 def build_decks(words: list) -> tuple[list, list[str]]:
     """Returns (deck definitions, per-word deck id) with deck order matching
-    curriculum order: level ascending, then the topical order in TOPIC_RULES."""
+    curriculum order: level ascending, then DECK_ORDER. Levels 4-9 are numbered
+    chunks in the list's own alphabetical order — there is no frequency data."""
     labels = {r[0]: (r[1], r[2], r[3]) for r in TOPIC_RULES}
-    order = [r[0] for r in TOPIC_RULES]
+    order = DECK_ORDER
 
     by_level = defaultdict(list)
     for i, w in enumerate(words):
@@ -574,7 +729,7 @@ def build_decks(words: list) -> tuple[list, list[str]]:
 # ---------------------------------------------------------------- fonts
 
 # The poster's four faces. Noto Serif SC ships the whole CJK set at 25 MB —
-# eight times the size of the entire app — so it is subset to the characters
+# ten times the size of the entire app — so it is subset to the characters
 # the poster actually prints. The Latin faces are subset too, for the same
 # reason at a smaller scale. Weights are instanced out of each variable font
 # because a variable axis carries every intermediate weight nobody uses.
@@ -725,22 +880,25 @@ def main() -> int:
     print("  %d headwords" % len(cedict))
 
     print("building words…")
-    words, wstats, wextra = build_words(cedict)
+    words, ids, wstats, wextra = build_words(cedict)
     decks, assign = build_decks(words)
     for i, did in enumerate(assign):
         words[i].append(did)
-    print("  %d HSK rows -> %d unique cards (%d duplicate headwords merged)"
-          % (wstats["rows"], wstats["total"], wstats["merged"]))
-    print("  %d glossed (%.1f%%) · %d decks"
-          % (wstats["glossed"], 100.0 * wstats["glossed"] / wstats["total"], len(decks)))
+        if ids[i] != words[i][0]:
+            words[i].append(ids[i])      # field 8, only on a second reading (还·huán)
+    print("  %d HSK rows -> %d cards (%d repeated rows merged; %d second readings kept as their own card)"
+          % (wstats["rows"], wstats["total"], wstats["merged"], wstats.get("extra_readings", 0)))
+    print("  %d glossed (%.1f%%), %d through the upstream CEDICT reference, %d references missing from this CC-CEDICT · %d decks"
+          % (wstats["glossed"], 100.0 * wstats["glossed"] / wstats["total"], wstats.get("by_ref", 0),
+             wstats.get("ref_not_in_cedict", 0), len(decks)))
     if wextra["unglossed"]:
         print("  no CC-CEDICT gloss for %d: %s"
               % (len(wextra["unglossed"]), " ".join(wextra["unglossed"][:20])))
 
     print("building characters…")
-    chars, cstats = build_chars(cedict)
-    print("  %d characters · %d decomposed · %d with an etymology hint"
-          % (cstats["total"], cstats["decomposed"], cstats["hinted"]))
+    chars, cstats = build_chars(cedict, words)
+    print("  %d characters · %d decomposed · %d with an etymology hint · %d readings with no exact CC-CEDICT entry"
+          % (cstats["total"], cstats["decomposed"], cstats["hinted"], cstats.get("reading_without_exact_entry", 0)))
 
     wjs = "  var HSK_WORDS=%s;\n  var HSK_DECKS=%s;" % (js_array(words), js_array(decks))
     cjs = "  var HSK_CHARS=%s;" % js_array(chars)

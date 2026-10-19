@@ -8,7 +8,7 @@
 <style>
   /* ============ FONTS ============
      Self-hosted and subset to the characters this page prints — the full
-     Noto Serif SC is 25 MB, eight times the size of the whole Inkstone app.
+     Noto Serif SC is 25 MB, ten times the size of the whole Inkstone app.
      build/build_data.py regenerates these from the poster's own text, so a
      content edit cannot outrun its font. Nothing here touches the network:
      the page renders correctly from file:// with no connection, forever. */
@@ -39,7 +39,9 @@
     --surround: #2a2520;
     --ink: #1A1714;
     --ink-soft: #423A30;
-    --ink-fade: #756B5C;
+    /* Faded, but still readable: 5.2:1 on paper and 4.7:1 on paper-shade.
+       #756B5C was 4.4 and 3.95 — below AA for the captions and pinyin set in it. */
+    --ink-fade: #696052;
     --vermillion: #A8321D;
     --vermillion-dark: #7A2414;
     --jade: #4A6B47;
@@ -50,6 +52,12 @@
     --wash-a: rgba(168, 132, 80, 0.06);
     --wash-b: rgba(168, 132, 80, 0.05);
     --edge: rgba(168, 132, 80, 0.3);
+    /* Box washes. On paper they lift a panel slightly toward white; each theme
+       sets its own. They were hard-coded white, which on dark paper turned the
+       sandhi and stroke-order boxes mid-grey, with vermillion text at 1.5:1. */
+    --panel: rgba(255, 255, 255, 0.3);
+    --panel-strong: rgba(255, 255, 255, 0.4);
+    --tricky: rgba(168, 50, 29, 0.06);
     --shadow: 0 2px 8px rgba(0,0,0,0.15), 0 20px 60px rgba(0,0,0,0.4);
     /* The nav bar sits on --surround, which is dark in BOTH themes, so its
        text is light in both. Deriving it from --paper broke in dark mode:
@@ -63,7 +71,10 @@
     --surround: #0b0a0d;
     --ink: #EDE6DA;
     --ink-soft: #B9AF9F;
-    --ink-fade: #7E7466;
+    --ink-fade: #918677;
+    --panel: rgba(237, 230, 218, 0.035);
+    --panel-strong: rgba(237, 230, 218, 0.05);
+    --tricky: rgba(226, 112, 90, 0.09);
     --vermillion: #E2705A;
     --vermillion-dark: #C4523C;
     --jade: #7FB07A;
@@ -85,7 +96,10 @@
       --surround: #0b0a0d;
       --ink: #EDE6DA;
       --ink-soft: #B9AF9F;
-      --ink-fade: #7E7466;
+      --ink-fade: #918677;
+      --panel: rgba(237, 230, 218, 0.035);
+      --panel-strong: rgba(237, 230, 218, 0.05);
+      --tricky: rgba(226, 112, 90, 0.09);
       --vermillion: #E2705A;
       --vermillion-dark: #C4523C;
       --jade: #7FB07A;
@@ -389,7 +403,7 @@
   .tricky {
     margin-top: 14px;
     padding: 12px 14px;
-    background: rgba(168, 50, 29, 0.06);
+    background: var(--tricky);
     border-left: 2px solid var(--vermillion);
   }
   .tricky .label {
@@ -418,7 +432,7 @@
   .sandhi-rule {
     padding: 14px 16px;
     border: 1px solid var(--rule);
-    background: rgba(255, 255, 255, 0.3);
+    background: var(--panel);
     position: relative;
   }
   .sandhi-rule .rule-num {
@@ -663,7 +677,7 @@
     text-align: center;
     padding: 14px 8px;
     border: 1px solid var(--rule);
-    background: rgba(255, 255, 255, 0.4);
+    background: var(--panel-strong);
   }
   .stroke-rule .num {
     font-family: 'Cormorant Garamond', serif;
@@ -908,11 +922,13 @@
   @media print {
     :root, :root[data-theme="dark"] {
       --paper: #fff; --paper-shade: #F2EBDC; --surround: #fff;
-      --ink: #1A1714; --ink-soft: #423A30; --ink-fade: #756B5C;
+      --ink: #1A1714; --ink-soft: #423A30; --ink-fade: #696052;
       --vermillion: #A8321D; --vermillion-dark: #7A2414;
       --jade: #4A6B47; --gold: #A88450;
       --rule: rgba(26,23,20,0.28); --rule-soft: rgba(26,23,20,0.12);
       --grain: transparent; --wash-a: transparent; --wash-b: transparent;
+      --panel: rgba(255,255,255,0.3); --panel-strong: rgba(255,255,255,0.4);
+      --tricky: rgba(168,50,29,0.06);
       --edge: rgba(26,23,20,0.25); --shadow: none;
     }
     html, body { background: #fff; }
@@ -960,6 +976,24 @@
     .radicals { grid-template-columns: repeat(3, 1fr); }
     .stroke-rules { grid-template-columns: 1fr; }
     .mw-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ============ SCREEN TYPE FLOOR ============
+     The sizes above are set for an A3 sheet read at arm's length. On a screen,
+     and on a phone especially, 9-10.5px functional text is a squint, so nothing
+     here goes below 11px — the same floor as Inkstone's smallest size. Screen
+     only: the printed sheet keeps its own sizes. */
+  @media screen {
+    .tone .desc, .phrase .en, .top-chars .ch .py,
+    .stroke-rule .label, .sheet-label, .mw .py, .tbl th, .tbl .py,
+    .de .role, .de .egpy, .app-link { font-size: 11px; }
+    /* the one block of running sentences at this size: 12px, Inkstone's body floor */
+    .particle .use { font-size: 12px; }
+    /* The larger pinyin is nowrap, and at the poster's full width it pushed the
+       two Time & Date tables 28px past their half-column. Side padding of 5px,
+       the phone layout's own, pays for it: at every two-column width, no cell
+       wraps that did not wrap before. */
+    .tbl th, .tbl td { padding-left: 5px; padding-right: 5px; }
   }
 
 </style>
@@ -1225,7 +1259,7 @@
     <span>Read Daily · Speak Daily</span>
   </div>
 
-  <a class="app-link" href="inkstone.html">Drill all 10,961 HSK words in Inkstone &rarr;</a>
+  <a class="app-link" href="inkstone.html">Drill all 11,008 HSK words in Inkstone &rarr;</a>
 </div>
 
 <div class="poster">
@@ -1770,7 +1804,7 @@
     <span>Read Daily · Speak Daily</span>
   </div>
 
-  <a class="app-link" href="inkstone.html">Drill all 10,961 HSK words in Inkstone &rarr;</a>
+  <a class="app-link" href="inkstone.html">Drill all 11,008 HSK words in Inkstone &rarr;</a>
 </div>
 
 <script>
