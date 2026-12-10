@@ -790,6 +790,18 @@ main{padding-block:var(--sp-8) var(--sp-20);min-height:60vh}
     return STATE;
   }
   function getState(){ return STATE; }
+  /* Another tab saved: adopt its copy, so this tab's next save can't write its
+     stale STATE over the other tab's reviews. Adopted in place, because a
+     rendered section holds the object it was drawn from. No repaint, so a card
+     on screen keeps its place; the next navigation shows the adopted data. */
+  window.addEventListener("storage",function(e){
+    if(e.key!==STORAGE_KEY||!e.newValue) return;
+    try{
+      var s=deepMerge(defaultState(),migrate(JSON.parse(e.newValue))); healState(s);
+      for(var k in STATE) delete STATE[k];
+      for(k in s) STATE[k]=s[k];
+    }catch(x){}
+  });
   function saveState(){
     try{ STATE.meta.updatedAt=iso(); localStorage.setItem(STORAGE_KEY,JSON.stringify(STATE)); }
     catch(e){ console.error("INKSTONE: save failed.",e); toast("Couldn't save — storage may be full or blocked.","danger"); }
